@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+<title>Getting Started with surveycore</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+<style type="text/css">
+
+div.csl-bib-body { }
+div.csl-entry {
+clear: both;
+}
+.hanging div.csl-entry {
+margin-left:2em;
+text-indent:-2em;
+}
+div.csl-left-margin {
+min-width:2em;
+float:left;
+}
+div.csl-right-inline {
+margin-left:2em;
+padding-left:1em;
+}
+div.csl-indent {
+margin-left: 2em;
+}
+</style>
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Getting Started with surveycore</h1>
+
+
+<div id="TOC">
+<ul>
+<li><a href="#creating-the-survey-object" id="toc-creating-the-survey-object">Creating the survey object</a>
+<ul>
+<li><a href="#as_survey" id="toc-as_survey"><code>as_survey()</code></a></li>
+<li><a href="#as_survey_replicate" id="toc-as_survey_replicate"><code>as_survey_replicate()</code></a></li>
+<li><a href="#srs-designs-with-as_survey" id="toc-srs-designs-with-as_survey">SRS designs with
+<code>as_survey()</code></a></li>
+<li><a href="#as_survey_nonprob" id="toc-as_survey_nonprob"><code>as_survey_nonprob()</code></a></li>
+<li><a href="#as_survey_twophase" id="toc-as_survey_twophase"><code>as_survey_twophase()</code></a></li>
+</ul></li>
+<li><a href="#conducting-simple-analysis" id="toc-conducting-simple-analysis">Conducting Simple Analysis</a>
+<ul>
+<li><a href="#frequency-tables-get_freqs" id="toc-frequency-tables-get_freqs">Frequency tables —
+<code>get_freqs()</code></a></li>
+<li><a href="#weighted-means-get_means" id="toc-weighted-means-get_means">Weighted means —
+<code>get_means()</code></a></li>
+<li><a href="#population-totals-get_totals" id="toc-population-totals-get_totals">Population totals —
+<code>get_totals()</code></a></li>
+<li><a href="#weighted-correlations-get_corr" id="toc-weighted-correlations-get_corr">Weighted correlations —
+<code>get_corr()</code></a></li>
+<li><a href="#ratio-estimation-get_ratios" id="toc-ratio-estimation-get_ratios">Ratio estimation —
+<code>get_ratios()</code></a></li>
+<li><a href="#get_quantiles" id="toc-get_quantiles"><code>get_quantiles()</code></a></li>
+<li><a href="#subgroup-analysis-the-group-argument" id="toc-subgroup-analysis-the-group-argument">Subgroup analysis — the
+<code>group</code> argument</a></li>
+<li><a href="#controlling-uncertainty-output" id="toc-controlling-uncertainty-output">Controlling uncertainty
+output</a></li>
+<li><a href="#estimated-population-counts" id="toc-estimated-population-counts">Estimated population
+counts</a></li>
+</ul></li>
+<li><a href="#summary" id="toc-summary">Summary</a></li>
+</ul>
+</div>
+
+<p><code>surveycore</code> gives you a (mostly) complete workflow for
+survey data analysis. This vignette is designed to give you a quick
+overview of the main functionality present in this package. It is
+comprised of two main sections:</p>
+<ol style="list-style-type: decimal">
+<li><p>Creating survey objects</p></li>
+<li><p>Conducting simple analysis</p></li>
+</ol>
+<p><strong>Quick PSA before jumping in:</strong></p>
+<p><code>surveycore</code> was built as an alternative to
+<code>survey</code> and <code>srvyr</code>. However, the code powering
+the variance estimation and analysis is vendored from the
+<code>survey</code> package. Every aspect of this package that
+calculates anything has been tested to ensure it provides the same
+numerical results. This means every estimate <code>surveycore</code>
+produces has been numerically verified to match <code>survey</code>
+output. Without Thomas Lumley’s work on that package, surveycore would
+not be possible.</p>
+<hr />
+<div id="creating-the-survey-object" class="section level2">
+<h2>Creating the survey object</h2>
+<p>The first step when conducting survey analysis is creating the right
+survey object where we specify the sampling design, weights, and
+whatever other information is needed. Without this information, point
+estimates may be biased and standard errors are almost certainly wrong
+<span class="citation">(<a href="#ref-lumley2010">Lumley 2010</a>; <a href="#ref-lohr2022">Lohr 2022</a>)</span>.</p>
+<p>Fortunately, we don’t have to calculate that uncertainty ourselves!
+That’s what the survey objects are for. They tell the analysis functions
+how to conduct their analysis so they can properly take into account the
+variance and bias from the survey design.</p>
+<p><code>surveycore</code> has four different survey object
+constructors:</p>
+<ol style="list-style-type: decimal">
+<li><p><code>as_survey()</code></p></li>
+<li><p><code>as_survey_replicate()</code></p></li>
+<li><p><code>as_survey_nonprob()</code></p></li>
+<li><p><code>as_survey_twophase()</code></p></li>
+</ol>
+<p>Rather than going into detail on each constructor, I’m just going to
+provide a quick overview of each. For more information visit
+<code>vignette(&quot;creating-survey-objects&quot;)</code>.</p>
+<div id="as_survey" class="section level3">
+<h3><code>as_survey()</code></h3>
+<p>You want to use this if you used a probability sample and the data
+you have has cluster IDs, strata, and/or design weights. In this example
+we’ll use the General Social Survey which has variables for clustering,
+strata, and design weights.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a>gss_svy <span class="ot">&lt;-</span> <span class="fu">as_survey</span>(</span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>  gss_2024,</span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a>  <span class="at">ids =</span> vpsu,</span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a>  <span class="at">strata =</span> vstrat,</span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a>  <span class="at">weights =</span> wtssps</span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a>)</span></code></pre></div>
+<pre><code>#&gt; Warning: ! Some PSUs appear in more than one stratum: &quot;1&quot; and &quot;2&quot;. If PSUs are nested
+#&gt;   within strata, set `nest = TRUE`.</code></pre>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>gss_svy</span></code></pre></div>
+<pre><code>#&gt; </code></pre>
+<pre><code>#&gt; ── Survey Design ───────────────────────────────────────────────────────────────</code></pre>
+<pre><code>#&gt; &lt;survey_taylor&gt; (Taylor series linearization)</code></pre>
+<pre><code>#&gt; Sample size: 3309</code></pre>
+<pre><code>#&gt; </code></pre>
+<pre><code>#&gt; # A tibble: 3,309 × 27
+#&gt;     vpsu vstrat wtssps wtssnrps ballot  year    id   age   sex  race hispanic
+#&gt;    &lt;dbl&gt;  &lt;dbl&gt;  &lt;dbl&gt;    &lt;dbl&gt;  &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;    &lt;dbl&gt;
+#&gt;  1     1   3401  1.89     2.37       2  2024     1    33     1     2        1
+#&gt;  2     1   3401  1.15     1.39       2  2024     2    64     1     1        1
+#&gt;  3     1   3401  0.916    1.17       3  2024     3    69     2     1        1
+#&gt;  4     1   3401  2.29     2.74       1  2024     4    19     1     3        1
+#&gt;  5     1   3401  1.01     1.27       3  2024     5    70     2     1        1
+#&gt;  6     1   3401  1.17     1.34       2  2024     6    53     1     3        5
+#&gt;  7     1   3401  3.21     4.07       2  2024     7    48     2     1        1
+#&gt;  8     1   3401  0.424    0.533      3  2024     8    30     2     1        1
+#&gt;  9     1   3401  2.15     2.75       3  2024     9    60     2     2        1
+#&gt; 10     1   3401  2.24     2.94       1  2024    10    25     1     2        1
+#&gt; # ℹ 3,299 more rows
+#&gt; # ℹ 16 more variables: educ &lt;dbl&gt;, degree &lt;dbl&gt;, income16 &lt;dbl&gt;, marital &lt;dbl&gt;,
+#&gt; #   wrkstat &lt;dbl&gt;, hrs1 &lt;dbl&gt;, adults &lt;dbl&gt;, partyid &lt;dbl&gt;, polviews &lt;dbl&gt;,
+#&gt; #   happy &lt;dbl&gt;, health &lt;dbl&gt;, trust &lt;dbl&gt;, natfare &lt;dbl&gt;, abany &lt;dbl&gt;,
+#&gt; #   attend &lt;dbl&gt;, relig &lt;dbl&gt;</code></pre>
+</div>
+<div id="as_survey_replicate" class="section level3">
+<h3><code>as_survey_replicate()</code></h3>
+<p>Use this when the data you have comes with pre-built replicate weight
+columns like <code>repwt_1</code>, <code>repwt_2</code>. For example,
+Pew’s Jewish American study from 2020 uses replicate weights.</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>pew_jewish_svy <span class="ot">&lt;-</span> <span class="fu">as_survey_replicate</span>(</span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>  pew_jewish_2020,</span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a>  <span class="at">weights =</span> extweight,</span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a>  <span class="at">repweights =</span> extweight1<span class="sc">:</span>extweight100,</span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a>  <span class="at">type =</span> <span class="st">&quot;JK1&quot;</span></span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a>)</span>
+<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a></span>
+<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a>pew_jewish_svy</span></code></pre></div>
+<pre><code>#&gt; </code></pre>
+<pre><code>#&gt; ── Survey Design ───────────────────────────────────────────────────────────────</code></pre>
+<pre><code>#&gt; &lt;survey_replicate&gt; (JK1, 100 replicates)</code></pre>
+<pre><code>#&gt; Sample size: 5881</code></pre>
+<pre><code>#&gt; </code></pre>
+<pre><code>#&gt; # A tibble: 5,881 × 130
+#&gt;    extweight extweight1 extweight2 extweight3 extweight4 extweight5 extweight6
+#&gt;        &lt;dbl&gt;      &lt;dbl&gt;      &lt;dbl&gt;      &lt;dbl&gt;      &lt;dbl&gt;      &lt;dbl&gt;      &lt;dbl&gt;
+#&gt;  1      271.       267.       272.       271.       272.       269.       265.
+#&gt;  2      186.       183.       236.       186.       189.       185.       182.
+#&gt;  3      182.       181.       185.       188.       184.       181.       189.
+#&gt;  4      308.       307.       312.       324.       308.       305.       320.
+#&gt;  5      165.       165.       167.       170.       166.       163.       164.
+#&gt;  6      173.       170.       175.       173.       174.       173.       168.
+#&gt;  7      352.       347.       353.       351.       358.       353.       338.
+#&gt;  8      314.       312.       318.       316.       314.       314.       309.
+#&gt;  9      395.       394.       395.       394.       392.       392.       392.
+#&gt; 10      176.       177.       178.       181.       177.       175.       172.
+#&gt; # ℹ 5,871 more rows
+#&gt; # ℹ 123 more variables: extweight7 &lt;dbl&gt;, extweight8 &lt;dbl&gt;, extweight9 &lt;dbl&gt;,
+#&gt; #   extweight10 &lt;dbl&gt;, extweight11 &lt;dbl&gt;, extweight12 &lt;dbl&gt;, extweight13 &lt;dbl&gt;,
+#&gt; #   extweight14 &lt;dbl&gt;, extweight15 &lt;dbl&gt;, extweight16 &lt;dbl&gt;, extweight17 &lt;dbl&gt;,
+#&gt; #   extweight18 &lt;dbl&gt;, extweight19 &lt;dbl&gt;, extweight20 &lt;dbl&gt;, extweight21 &lt;dbl&gt;,
+#&gt; #   extweight22 &lt;dbl&gt;, extweight23 &lt;dbl&gt;, extweight24 &lt;dbl&gt;, extweight25 &lt;dbl&gt;,
+#&gt; #   extweight26 &lt;dbl&gt;, extweight27 &lt;dbl&gt;, extweight28 &lt;dbl&gt;, …</code></pre>
+</div>
+<div id="srs-designs-with-as_survey" class="section level3">
+<h3>SRS designs with <code>as_survey()</code></h3>
+<p>When your survey was a pure simple random sample — each respondent
+had equal probability of selection, no clustering, no strata — use
+<code>as_survey()</code> without specifying <code>ids</code> or
+<code>strata</code>. Omitting both creates a <code>survey_taylor</code>
+object with no cluster or stratum structure, which is the SRS special
+case.</p>
+<p>Here is a synthetic school district survey to illustrate:</p>
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">101</span>)</span>
+<span id="cb17-2"><a href="#cb17-2" tabindex="-1"></a>N <span class="ot">&lt;-</span> <span class="dv">400</span> <span class="co"># total schools in district</span></span>
+<span id="cb17-3"><a href="#cb17-3" tabindex="-1"></a>n <span class="ot">&lt;-</span> <span class="dv">80</span> <span class="co"># schools sampled</span></span>
+<span id="cb17-4"><a href="#cb17-4" tabindex="-1"></a></span>
+<span id="cb17-5"><a href="#cb17-5" tabindex="-1"></a>school_survey <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb17-6"><a href="#cb17-6" tabindex="-1"></a>  <span class="at">school_id =</span> <span class="fu">sample</span>(<span class="fu">seq_len</span>(N), n),</span>
+<span id="cb17-7"><a href="#cb17-7" tabindex="-1"></a>  <span class="at">avg_score =</span> <span class="fu">round</span>(<span class="fu">rnorm</span>(n, <span class="at">mean =</span> <span class="dv">72</span>, <span class="at">sd =</span> <span class="dv">11</span>), <span class="dv">1</span>),</span>
+<span id="cb17-8"><a href="#cb17-8" tabindex="-1"></a>  <span class="at">pct_frpl =</span> <span class="fu">round</span>(<span class="fu">runif</span>(n, <span class="fl">0.10</span>, <span class="fl">0.85</span>), <span class="dv">2</span>), <span class="co"># % free/reduced price lunch</span></span>
+<span id="cb17-9"><a href="#cb17-9" tabindex="-1"></a>  <span class="at">enrollment =</span> <span class="fu">round</span>(<span class="fu">runif</span>(n, <span class="dv">180</span>, <span class="dv">850</span>)),</span>
+<span id="cb17-10"><a href="#cb17-10" tabindex="-1"></a>  <span class="at">sw =</span> N <span class="sc">/</span> n, <span class="co"># equal sampling weight = 400/80 = 5.0</span></span>
+<span id="cb17-11"><a href="#cb17-11" tabindex="-1"></a>  <span class="at">fpc =</span> N <span class="co"># population size for FPC</span></span>
+<span id="cb17-12"><a href="#cb17-12" tabindex="-1"></a>)</span>
+<span id="cb17-13"><a href="#cb17-13" tabindex="-1"></a></span>
+<span id="cb17-14"><a href="#cb17-14" tabindex="-1"></a>school_svy <span class="ot">&lt;-</span> <span class="fu">as_survey</span>(</span>
+<span id="cb17-15"><a href="#cb17-15" tabindex="-1"></a>  school_survey,</span>
+<span id="cb17-16"><a href="#cb17-16" tabindex="-1"></a>  <span class="at">weights =</span> sw, <span class="co"># each sampled school represents 5 schools in the population</span></span>
+<span id="cb17-17"><a href="#cb17-17" tabindex="-1"></a>  <span class="at">fpc =</span> fpc <span class="co"># reduces SEs: we sampled 20% of the population</span></span>
+<span id="cb17-18"><a href="#cb17-18" tabindex="-1"></a>)</span>
+<span id="cb17-19"><a href="#cb17-19" tabindex="-1"></a></span>
+<span id="cb17-20"><a href="#cb17-20" tabindex="-1"></a>school_svy</span></code></pre></div>
+<pre><code>#&gt; </code></pre>
+<pre><code>#&gt; ── Survey Design ───────────────────────────────────────────────────────────────</code></pre>
+<pre><code>#&gt; &lt;survey_taylor&gt; (Taylor series linearization)</code></pre>
+<pre><code>#&gt; Sample size: 80</code></pre>
+<pre><code>#&gt; </code></pre>
+<pre><code>#&gt; # A tibble: 80 × 6
+#&gt;    school_id avg_score pct_frpl enrollment    sw   fpc
+#&gt;        &lt;int&gt;     &lt;dbl&gt;    &lt;dbl&gt;      &lt;dbl&gt; &lt;dbl&gt; &lt;dbl&gt;
+#&gt;  1       329      72.3     0.55        610     5   400
+#&gt;  2       313      75.2     0.36        294     5   400
+#&gt;  3        95      60.1     0.17        187     5   400
+#&gt;  4       209      73.4     0.24        729     5   400
+#&gt;  5       351      81.6     0.18        324     5   400
+#&gt;  6       317      71.3     0.38        296     5   400
+#&gt;  7       315      57.4     0.11        188     5   400
+#&gt;  8       246      68.3     0.16        545     5   400
+#&gt;  9       355      66.2     0.32        531     5   400
+#&gt; 10       128      71.5     0.54        656     5   400
+#&gt; # ℹ 70 more rows</code></pre>
+</div>
+<div id="as_survey_nonprob" class="section level3">
+<h3><code>as_survey_nonprob()</code></h3>
+<p>Use this when you used a non-probability panel (e.g., Qualtrics
+Panels, Cint/Lucid, Dynata, YouGov, etc.) and have created weights
+designed to ensure the sample is representative of the population you
+are interested in.</p>
+<div class="sourceCode" id="cb24"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" tabindex="-1"></a>ns_wave1_svy <span class="ot">&lt;-</span> <span class="fu">as_survey_nonprob</span>(ns_wave1, <span class="at">weights =</span> weight)</span>
+<span id="cb24-2"><a href="#cb24-2" tabindex="-1"></a></span>
+<span id="cb24-3"><a href="#cb24-3" tabindex="-1"></a>ns_wave1_svy</span></code></pre></div>
+<pre><code>#&gt; </code></pre>
+<pre><code>#&gt; ── Survey Design ───────────────────────────────────────────────────────────────</code></pre>
+<pre><code>#&gt; &lt;survey_nonprob&gt; (non-probability) [experimental]</code></pre>
+<pre><code>#&gt; Sample size: 6422</code></pre>
+<pre><code>#&gt; </code></pre>
+<pre><code>#&gt; # A tibble: 6,422 × 171
+#&gt;    response_id start_date          right_track economy_better interest
+#&gt;    &lt;chr&gt;       &lt;dttm&gt;                    &lt;dbl&gt;          &lt;dbl&gt;    &lt;dbl&gt;
+#&gt;  1 00100002    2019-07-18 08:11:41           2              2        2
+#&gt;  2 00100003    2019-07-18 08:12:31           1              3        1
+#&gt;  3 00100004    2019-07-18 08:12:04           2              3        2
+#&gt;  4 00100005    2019-07-18 08:12:05           2              2        2
+#&gt;  5 00100007    2019-07-18 08:11:43           1              1        1
+#&gt;  6 00100008    2019-07-18 08:12:24           2              2        2
+#&gt;  7 00100009    2019-07-18 08:13:15           2              2        4
+#&gt;  8 00100010    2019-07-18 08:13:06           1              1        1
+#&gt;  9 00100011    2019-07-18 08:11:47           2              2        3
+#&gt; 10 00100012    2019-07-18 08:12:25           2              3        2
+#&gt; # ℹ 6,412 more rows
+#&gt; # ℹ 166 more variables: registration &lt;dbl&gt;, news_sources_facebook &lt;dbl&gt;,
+#&gt; #   news_sources_cnn &lt;dbl&gt;, news_sources_msnbc &lt;dbl&gt;, news_sources_fox &lt;dbl&gt;,
+#&gt; #   news_sources_network &lt;dbl&gt;, news_sources_localtv &lt;dbl&gt;,
+#&gt; #   news_sources_telemundo &lt;dbl&gt;, news_sources_npr &lt;dbl&gt;,
+#&gt; #   news_sources_amtalk &lt;dbl&gt;, news_sources_new_york_times &lt;dbl&gt;,
+#&gt; #   news_sources_local_newspaper &lt;dbl&gt;, news_sources_other &lt;dbl&gt;, …</code></pre>
+</div>
+<div id="as_survey_twophase" class="section level3">
+<h3><code>as_survey_twophase()</code></h3>
+<p>This is very rare, so it’s unlikely you have this. But, if you took a
+large sample of a population and then resampled a subset of them, then
+you might have a two-phase design. Some common contexts are: case-cohort
+studies, medical validation studies, or surveys with a screening
+phase.</p>
+<p>We will use the nwtco data from the <code>survival</code>
+package.</p>
+<div class="sourceCode" id="cb31"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" tabindex="-1"></a>nwtco <span class="ot">&lt;-</span> survival<span class="sc">::</span>nwtco</span>
+<span id="cb31-2"><a href="#cb31-2" tabindex="-1"></a></span>
+<span id="cb31-3"><a href="#cb31-3" tabindex="-1"></a><span class="co"># in.subcohort is stored as 0/1 — must be logical for as_survey_twophase()</span></span>
+<span id="cb31-4"><a href="#cb31-4" tabindex="-1"></a>nwtco<span class="sc">$</span>in.subcohort <span class="ot">&lt;-</span> <span class="fu">as.logical</span>(nwtco<span class="sc">$</span>in.subcohort)</span>
+<span id="cb31-5"><a href="#cb31-5" tabindex="-1"></a></span>
+<span id="cb31-6"><a href="#cb31-6" tabindex="-1"></a><span class="co"># Phase 1: all 4,028 enrolled patients (each patient is their own unit)</span></span>
+<span id="cb31-7"><a href="#cb31-7" tabindex="-1"></a>phase1 <span class="ot">&lt;-</span> <span class="fu">as_survey</span>(nwtco, <span class="at">ids =</span> seqno)</span></code></pre></div>
+<pre><code>#&gt; Warning: ! No weights provided.
+#&gt; ℹ Treating as equal-probability sampling within clusters (unknown population
+#&gt;   size).
+#&gt; ℹ Population totals will equal sample totals, not estimated population totals.</code></pre>
+<div class="sourceCode" id="cb33"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb33-1"><a href="#cb33-1" tabindex="-1"></a><span class="co"># Phase 2: subcohort, with Phase 2 sampling stratified by relapse status</span></span>
+<span id="cb33-2"><a href="#cb33-2" tabindex="-1"></a>nwtco_svy <span class="ot">&lt;-</span> <span class="fu">as_survey_twophase</span>(</span>
+<span id="cb33-3"><a href="#cb33-3" tabindex="-1"></a>  phase1,</span>
+<span id="cb33-4"><a href="#cb33-4" tabindex="-1"></a>  <span class="at">strata2 =</span> rel, <span class="co"># Phase 2 strata: cases (rel=1) vs. non-cases (rel=0)</span></span>
+<span id="cb33-5"><a href="#cb33-5" tabindex="-1"></a>  <span class="at">subset =</span> in.subcohort, <span class="co"># Logical column: TRUE = selected into Phase 2</span></span>
+<span id="cb33-6"><a href="#cb33-6" tabindex="-1"></a>  <span class="at">method =</span> <span class="st">&quot;full&quot;</span></span>
+<span id="cb33-7"><a href="#cb33-7" tabindex="-1"></a>)</span>
+<span id="cb33-8"><a href="#cb33-8" tabindex="-1"></a></span>
+<span id="cb33-9"><a href="#cb33-9" tabindex="-1"></a>nwtco_svy</span></code></pre></div>
+<pre><code>#&gt; </code></pre>
+<pre><code>#&gt; ── Survey Design ───────────────────────────────────────────────────────────────</code></pre>
+<pre><code>#&gt; &lt;survey_twophase&gt; (method: full)</code></pre>
+<pre><code>#&gt; Phase 1 sample size: 4028</code></pre>
+<pre><code>#&gt; Phase 2 sample size: 668</code></pre>
+<pre><code>#&gt; </code></pre>
+<pre><code>#&gt; # A tibble: 4,028 × 10
+#&gt;    seqno instit histol stage study   rel edrel   age in.subcohort
+#&gt;    &lt;int&gt;  &lt;int&gt;  &lt;int&gt; &lt;int&gt; &lt;int&gt; &lt;int&gt; &lt;int&gt; &lt;int&gt; &lt;lgl&gt;       
+#&gt;  1     1      2      2     1     3     0  6075    25 FALSE       
+#&gt;  2     2      1      1     2     3     0  4121    50 FALSE       
+#&gt;  3     3      2      2     1     3     0  6069     9 FALSE       
+#&gt;  4     4      2      1     4     3     0  6200    28 TRUE        
+#&gt;  5     5      2      2     2     3     0  1244    55 FALSE       
+#&gt;  6     6      1      1     2     3     0  2932    32 FALSE       
+#&gt;  7     7      1      1     4     3     1   324    45 FALSE       
+#&gt;  8     8      1      1     2     3     0  5408    44 FALSE       
+#&gt;  9     9      1      1     1     3     0  5215   123 FALSE       
+#&gt; 10    10      2      1     2     3     0  1381    31 FALSE       
+#&gt; # ℹ 4,018 more rows
+#&gt; # ℹ 1 more variable: ..surveycore_wt.. &lt;int&gt;</code></pre>
+<p>As you may have noticed, each survey object has a print method that
+shows the first 10 rows of each data set, similar to a tibble, but also
+includes a brief description of the survey design.</p>
+<hr />
+</div>
+</div>
+<div id="conducting-simple-analysis" class="section level2">
+<h2>Conducting Simple Analysis</h2>
+<p>In addition to creating survey objects, <code>surveycore</code> has
+several functions designed to make analysis easier:</p>
+<ul>
+<li><p><code>get_freqs()</code></p></li>
+<li><p><code>get_means()</code></p></li>
+<li><p><code>get_totals()</code></p></li>
+<li><p><code>get_corr()</code></p></li>
+<li><p><code>get_ratios()</code></p></li>
+<li><p><code>get_quantiles()</code></p></li>
+</ul>
+<div id="frequency-tables-get_freqs" class="section level3">
+<h3>Frequency tables — <code>get_freqs()</code></h3>
+<p><code>get_freqs()</code> calculates weighted frequencies (aka
+proportions). The first argument is the survey design, the second is the
+variable you want to get the frequencies for. Here’s a simple example
+where we calculate whether or not people are willing to consider voting
+for Trump.</p>
+<div class="sourceCode" id="cb41"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" tabindex="-1"></a><span class="fu">get_freqs</span>(ns_wave1_svy, consider_trump)</span></code></pre></div>
+<pre><code>#&gt; # A tibble: 3 × 3
+#&gt;   consider_trump   pct     n
+#&gt;   &lt;fct&gt;          &lt;dbl&gt; &lt;int&gt;
+#&gt; 1 Yes            0.321  2087
+#&gt; 2 No             0.555  3615
+#&gt; 3 Don&#39;t know     0.125   705</code></pre>
+<p><strong>Analyzing multiple variables at once</strong></p>
+<p>A key piece of survey research involves select-all-that-apply style
+questions. For example, the Nationscape data asked people: “We’re
+interested in where you might have heard news about politics in the last
+week. Please indicate which of the following sources you used.” Rather
+than looking at each one individually, <code>get_freqs()</code> allows
+you to pass in multiple variables (it uses <code>tidy-select</code>
+under the hood to do this). Let’s look at an example:</p>
+<div class="sourceCode" id="cb43"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb43-1"><a href="#cb43-1" tabindex="-1"></a><span class="fu">get_freqs</span>(ns_wave1_svy, <span class="fu">c</span>(news_sources_facebook<span class="sc">:</span>news_sources_other))</span></code></pre></div>
+<pre><code>#&gt; # A tibble: 24 × 4
+#&gt;    name                                   value   pct     n
+#&gt;    &lt;fct&gt;                                  &lt;chr&gt; &lt;dbl&gt; &lt;int&gt;
+#&gt;  1 Social media (e.g., Facebook, Twitter) Yes   0.615  4187
+#&gt;  2 Social media (e.g., Facebook, Twitter) No    0.385  2235
+#&gt;  3 CNN                                    Yes   0.400  2532
+#&gt;  4 CNN                                    No    0.600  3890
+#&gt;  5 MSNBC                                  Yes   0.266  1667
+#&gt;  6 MSNBC                                  No    0.734  4755
+#&gt;  7 Fox News (cable)                       Yes   0.361  2360
+#&gt;  8 Fox News (cable)                       No    0.639  4062
+#&gt;  9 Network news (ABC, CBS, NBC) or PBS    Yes   0.580  3711
+#&gt; 10 Network news (ABC, CBS, NBC) or PBS    No    0.420  2711
+#&gt; # ℹ 14 more rows</code></pre>
+<p>The <code>name</code> column identifies which variable each row
+belongs to; <code>value</code> holds the response code. You can also
+change the name of the columns if you want. For example:</p>
+<div class="sourceCode" id="cb45"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb45-1"><a href="#cb45-1" tabindex="-1"></a>ns_wave1_svy <span class="sc">|&gt;</span></span>
+<span id="cb45-2"><a href="#cb45-2" tabindex="-1"></a>  <span class="fu">get_freqs</span>(</span>
+<span id="cb45-3"><a href="#cb45-3" tabindex="-1"></a>    <span class="fu">c</span>(news_sources_facebook<span class="sc">:</span>news_sources_other),</span>
+<span id="cb45-4"><a href="#cb45-4" tabindex="-1"></a>    <span class="at">names_to =</span> <span class="st">&quot;news_source&quot;</span>,</span>
+<span id="cb45-5"><a href="#cb45-5" tabindex="-1"></a>    <span class="at">values_to =</span> <span class="st">&quot;choice&quot;</span></span>
+<span id="cb45-6"><a href="#cb45-6" tabindex="-1"></a>  )</span></code></pre></div>
+<pre><code>#&gt; # A tibble: 24 × 4
+#&gt;    news_source                            choice   pct     n
+#&gt;    &lt;fct&gt;                                  &lt;chr&gt;  &lt;dbl&gt; &lt;int&gt;
+#&gt;  1 Social media (e.g., Facebook, Twitter) Yes    0.615  4187
+#&gt;  2 Social media (e.g., Facebook, Twitter) No     0.385  2235
+#&gt;  3 CNN                                    Yes    0.400  2532
+#&gt;  4 CNN                                    No     0.600  3890
+#&gt;  5 MSNBC                                  Yes    0.266  1667
+#&gt;  6 MSNBC                                  No     0.734  4755
+#&gt;  7 Fox News (cable)                       Yes    0.361  2360
+#&gt;  8 Fox News (cable)                       No     0.639  4062
+#&gt;  9 Network news (ABC, CBS, NBC) or PBS    Yes    0.580  3711
+#&gt; 10 Network news (ABC, CBS, NBC) or PBS    No     0.420  2711
+#&gt; # ℹ 14 more rows</code></pre>
+</div>
+<div id="weighted-means-get_means" class="section level3">
+<h3>Weighted means — <code>get_means()</code></h3>
+<p><code>get_means()</code> estimates the survey-weighted mean of a
+continuous variable.</p>
+<div class="sourceCode" id="cb47"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb47-1"><a href="#cb47-1" tabindex="-1"></a><span class="co"># Mean discrimination against blacks</span></span>
+<span id="cb47-2"><a href="#cb47-2" tabindex="-1"></a><span class="fu">get_means</span>(ns_wave1_svy, discrimination_blacks)</span></code></pre></div>
+<pre><code>#&gt; # A tibble: 1 × 4
+#&gt;    mean ci_low ci_high     n
+#&gt;   &lt;dbl&gt;  &lt;dbl&gt;   &lt;dbl&gt; &lt;int&gt;
+#&gt; 1  2.41   2.36    2.47  6364</code></pre>
+</div>
+<div id="population-totals-get_totals" class="section level3">
+<h3>Population totals — <code>get_totals()</code></h3>
+<p><code>get_totals()</code> estimates the weighted sum: the total count
+or aggregate for the target population. It’s important to note that the
+weights typically used in non-probability samples are calibration
+weights which are designed to ensure the sample is representative of the
+population it is sampled from. These weights will not give you accurate
+population totals. However, design weights scaled to represent the
+target population will give estimated population size.</p>
+<p>To show the difference, we will use Pew’s Jewish-Americans Study from
+2020 to show a study with weights that show population totals and the
+Nationscape data to show how calibrated weights do not.</p>
+<p>First, we will look at the Nationscape data. Since these are
+calibration weights, the totals will add up to the number of rows
+(6,422).</p>
+<div class="sourceCode" id="cb49"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb49-1"><a href="#cb49-1" tabindex="-1"></a><span class="fu">get_totals</span>(ns_wave1_svy)</span></code></pre></div>
+<pre><code>#&gt; # A tibble: 1 × 3
+#&gt;   total ci_low ci_high
+#&gt;   &lt;dbl&gt;  &lt;dbl&gt;   &lt;dbl&gt;
+#&gt; 1 6422.  6192.   6652.</code></pre>
+<p>However, the Pew Jewish-Americans study shows us the estimated total
+population of Jews in the US:</p>
+<div class="sourceCode" id="cb51"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb51-1"><a href="#cb51-1" tabindex="-1"></a><span class="fu">get_totals</span>(pew_jewish_svy)</span></code></pre></div>
+<pre><code>#&gt; # A tibble: 1 × 3
+#&gt;      total   ci_low  ci_high
+#&gt;      &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt;
+#&gt; 1 9971358. 9971322. 9971394.</code></pre>
+<p>Note how we did not use any variables. That’s because we are
+interested in the sample’s population size. However, if we are
+interested in the estimated total income or age, we can do that by
+specifying it in the <code>x</code> argument.</p>
+<p>If we wanted to understand how many estimated people selected a
+specific response option, we use the <code>group</code> argument. For
+example: if we wanted to know how many Jews are in each age category we
+would calculate it like this:</p>
+<div class="sourceCode" id="cb53"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb53-1"><a href="#cb53-1" tabindex="-1"></a><span class="fu">get_totals</span>(pew_jewish_svy, <span class="at">group =</span> age4cat)</span></code></pre></div>
+<pre><code>#&gt; # A tibble: 5 × 4
+#&gt;   age4cat      total   ci_low  ci_high
+#&gt;   &lt;fct&gt;        &lt;dbl&gt;    &lt;dbl&gt;    &lt;dbl&gt;
+#&gt; 1 18-29     1916708. 1752196. 2081221.
+#&gt; 2 30-49     3129220. 2977800. 3280639.
+#&gt; 3 50-64     2300014. 2181724. 2418305.
+#&gt; 4 65+       2406454. 2293478. 2519431.
+#&gt; 5 No Answer  218962.  163386.  274537.</code></pre>
+<hr />
+</div>
+<div id="weighted-correlations-get_corr" class="section level3">
+<h3>Weighted correlations — <code>get_corr()</code></h3>
+<p><code>get_corr()</code> estimates survey-weighted Pearson
+correlations between two or more continuous variables. Confidence
+intervals use the Fisher Z transformation, guaranteeing bounds in (−1,
+1).</p>
+<p>Let’s look at approval for Trump and Biden. First we clean the
+underlying data frame — dropping rows with missing values and removing
+“Not sure” responses (coded <code>999</code>) — then rebuild the survey
+object.</p>
+<div class="sourceCode" id="cb55"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb55-1"><a href="#cb55-1" tabindex="-1"></a>ns_wave1_clean <span class="ot">&lt;-</span> ns_wave1 <span class="sc">|&gt;</span></span>
+<span id="cb55-2"><a href="#cb55-2" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">filter</span>(</span>
+<span id="cb55-3"><a href="#cb55-3" tabindex="-1"></a>    <span class="sc">!</span><span class="fu">is.na</span>(cand_favorability_trump),</span>
+<span id="cb55-4"><a href="#cb55-4" tabindex="-1"></a>    <span class="sc">!</span><span class="fu">is.na</span>(cand_favorability_biden),</span>
+<span id="cb55-5"><a href="#cb55-5" tabindex="-1"></a>    cand_favorability_trump <span class="sc">!=</span> <span class="dv">999</span>,</span>
+<span id="cb55-6"><a href="#cb55-6" tabindex="-1"></a>    cand_favorability_biden <span class="sc">!=</span> <span class="dv">999</span></span>
+<span id="cb55-7"><a href="#cb55-7" tabindex="-1"></a>  )</span>
+<span id="cb55-8"><a href="#cb55-8" tabindex="-1"></a></span>
+<span id="cb55-9"><a href="#cb55-9" tabindex="-1"></a>ns_wave1_clean_svy <span class="ot">&lt;-</span> <span class="fu">as_survey_nonprob</span>(ns_wave1_clean, <span class="at">weights =</span> weight)</span>
+<span id="cb55-10"><a href="#cb55-10" tabindex="-1"></a></span>
+<span id="cb55-11"><a href="#cb55-11" tabindex="-1"></a><span class="fu">get_corr</span>(</span>
+<span id="cb55-12"><a href="#cb55-12" tabindex="-1"></a>  ns_wave1_clean_svy,</span>
+<span id="cb55-13"><a href="#cb55-13" tabindex="-1"></a>  <span class="fu">c</span>(cand_favorability_trump, cand_favorability_biden)</span>
+<span id="cb55-14"><a href="#cb55-14" tabindex="-1"></a>)</span></code></pre></div>
+<pre><code>#&gt; # A tibble: 1 × 9
+#&gt;   var1         var2           r ci_low ci_high p_value statistic    df     n
+#&gt;   &lt;fct&gt;        &lt;fct&gt;      &lt;dbl&gt;  &lt;dbl&gt;   &lt;dbl&gt;   &lt;dbl&gt;     &lt;dbl&gt; &lt;int&gt; &lt;int&gt;
+#&gt; 1 Donald Trump Joe Biden -0.495 -0.524  -0.464       0     -41.3  5276  5278</code></pre>
+<p>Next, let’s look at favorability across multiple variables.</p>
+<div class="sourceCode" id="cb57"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb57-1"><a href="#cb57-1" tabindex="-1"></a>fav_vars <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="cb57-2"><a href="#cb57-2" tabindex="-1"></a>  <span class="st">&quot;cand_favorability_trump&quot;</span>, <span class="st">&quot;cand_favorability_biden&quot;</span>,</span>
+<span id="cb57-3"><a href="#cb57-3" tabindex="-1"></a>  <span class="st">&quot;cand_favorability_harris&quot;</span>, <span class="st">&quot;cand_favorability_sanders&quot;</span>,</span>
+<span id="cb57-4"><a href="#cb57-4" tabindex="-1"></a>  <span class="st">&quot;cand_favorability_warren&quot;</span>, <span class="st">&quot;cand_favorability_buttigieg&quot;</span>,</span>
+<span id="cb57-5"><a href="#cb57-5" tabindex="-1"></a>  <span class="st">&quot;cand_favorability_pence&quot;</span></span>
+<span id="cb57-6"><a href="#cb57-6" tabindex="-1"></a>)</span>
+<span id="cb57-7"><a href="#cb57-7" tabindex="-1"></a></span>
+<span id="cb57-8"><a href="#cb57-8" tabindex="-1"></a>ns_wave1_multi <span class="ot">&lt;-</span> ns_wave1 <span class="sc">|&gt;</span></span>
+<span id="cb57-9"><a href="#cb57-9" tabindex="-1"></a>  dplyr<span class="sc">::</span><span class="fu">filter</span>(</span>
+<span id="cb57-10"><a href="#cb57-10" tabindex="-1"></a>    dplyr<span class="sc">::</span><span class="fu">if_all</span>(dplyr<span class="sc">::</span><span class="fu">all_of</span>(fav_vars), <span class="sc">~</span> <span class="sc">!</span><span class="fu">is.na</span>(.x) <span class="sc">&amp;</span> .x <span class="sc">!=</span> <span class="dv">999</span>)</span>
+<span id="cb57-11"><a href="#cb57-11" tabindex="-1"></a>  )</span>
+<span id="cb57-12"><a href="#cb57-12" tabindex="-1"></a></span>
+<span id="cb57-13"><a href="#cb57-13" tabindex="-1"></a>ns_wave1_multi_svy <span class="ot">&lt;-</span> <span class="fu">as_survey_nonprob</span>(ns_wave1_multi, <span class="at">weights =</span> weight)</span>
+<span id="cb57-14"><a href="#cb57-14" tabindex="-1"></a></span>
+<span id="cb57-15"><a href="#cb57-15" tabindex="-1"></a><span class="fu">get_corr</span>(</span>
+<span id="cb57-16"><a href="#cb57-16" tabindex="-1"></a>  ns_wave1_multi_svy,</span>
+<span id="cb57-17"><a href="#cb57-17" tabindex="-1"></a>  <span class="fu">c</span>(cand_favorability_trump<span class="sc">:</span>cand_favorability_pence)</span>
+<span id="cb57-18"><a href="#cb57-18" tabindex="-1"></a>)</span></code></pre></div>
+<pre><code>#&gt; # A tibble: 36 × 9
+#&gt;    var1         var2          r   ci_low ci_high   p_value statistic    df     n
+#&gt;    &lt;fct&gt;        &lt;fct&gt;     &lt;dbl&gt;    &lt;dbl&gt;   &lt;dbl&gt;     &lt;dbl&gt;     &lt;dbl&gt; &lt;int&gt; &lt;int&gt;
+#&gt;  1 Donald Trump Barack…  0.0441  2.50e-3  0.0855 2.11e-  2     2.31   2734  2736
+#&gt;  2 Donald Trump Alexan…  0.131   8.29e-2  0.179  5.30e- 12     6.93   2737  2739
+#&gt;  3 Donald Trump Joe Bi… -0.519  -5.56e-1 -0.479  4.31e-189   -31.8    2746  2748
+#&gt;  4 Donald Trump Kamala… -0.604  -6.34e-1 -0.572  5.40e-273   -39.7    2746  2748
+#&gt;  5 Donald Trump Pete B… -0.526  -5.63e-1 -0.487  4.03e-195   -32.4    2746  2748
+#&gt;  6 Donald Trump Elizab… -0.582  -6.13e-1 -0.549  7.02e-249   -37.5    2746  2748
+#&gt;  7 Donald Trump Bernie… -0.526  -5.64e-1 -0.486  1.36e-195   -32.4    2746  2748
+#&gt;  8 Donald Trump Mike P…  0.779   7.64e-1  0.793  0            65.1    2746  2748
+#&gt;  9 Barack Obama Alexan…  0.0179 -2.16e-2  0.0574 3.50e-  1     0.935  2726  2728
+#&gt; 10 Barack Obama Joe Bi…  0.0218 -7.00e-4  0.0444 2.53e-  1     1.14   2734  2736
+#&gt; # ℹ 26 more rows</code></pre>
+<p>The output defaults to a long version where each row is a unique
+variable pair. It shows the correlation in <code>r</code>, the
+confidence intervals, p-values, and other relevant information.</p>
+<p>Switch to wide format for a more familiar correlation-matrix
+layout:</p>
+<div class="sourceCode" id="cb59"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb59-1"><a href="#cb59-1" tabindex="-1"></a><span class="fu">get_corr</span>(</span>
+<span id="cb59-2"><a href="#cb59-2" tabindex="-1"></a>  ns_wave1_multi_svy,</span>
+<span id="cb59-3"><a href="#cb59-3" tabindex="-1"></a>  <span class="fu">c</span>(cand_favorability_trump<span class="sc">:</span>cand_favorability_pence),</span>
+<span id="cb59-4"><a href="#cb59-4" tabindex="-1"></a>  <span class="at">format =</span> <span class="st">&quot;wide&quot;</span></span>
+<span id="cb59-5"><a href="#cb59-5" tabindex="-1"></a>)</span></code></pre></div>
+<pre><code>#&gt; # A tibble: 9 × 10
+#&gt;   variable      `Donald Trump` `Barack Obama` Alexandria Ocasio-Co…¹ `Joe Biden`
+#&gt;   &lt;chr&gt;                  &lt;dbl&gt;          &lt;dbl&gt;                  &lt;dbl&gt;       &lt;dbl&gt;
+#&gt; 1 Donald Trump         NA             0.0441                  0.131      -0.519 
+#&gt; 2 Barack Obama          0.0441       NA                       0.0179      0.0218
+#&gt; 3 Alexandria O…         0.131         0.0179                 NA          -0.0456
+#&gt; 4 Joe Biden            -0.519         0.0218                 -0.0456     NA     
+#&gt; 5 Kamala Harris        -0.604         0.0214                 -0.0425      0.690 
+#&gt; 6 Pete Buttigi…        -0.526        -0.0437                 -0.0258      0.692 
+#&gt; 7 Elizabeth Wa…        -0.582        -0.0511                 -0.0184      0.677 
+#&gt; 8 Bernie Sande…        -0.526        -0.00508                -0.0225      0.667 
+#&gt; 9 Mike Pence            0.779         0.00538                 0.100      -0.387 
+#&gt; # ℹ abbreviated name: ¹​`Alexandria Ocasio-Cortez`
+#&gt; # ℹ 5 more variables: `Kamala Harris` &lt;dbl&gt;, `Pete Buttigieg` &lt;dbl&gt;,
+#&gt; #   `Elizabeth Warren` &lt;dbl&gt;, `Bernie Sanders` &lt;dbl&gt;, `Mike Pence` &lt;dbl&gt;</code></pre>
+<hr />
+</div>
+<div id="ratio-estimation-get_ratios" class="section level3">
+<h3>Ratio estimation — <code>get_ratios()</code></h3>
+<p><code>get_ratios()</code> estimates the ratio of two weighted
+totals:</p>
+<p><span class="math display">\[\hat{R} = \frac{\sum_i w_i \,
+y_i}{\sum_i w_i \, x_i}\]</span></p>
+<p>Variance is estimated via the delta method (linearization),
+equivalent to <code>survey::svyratio()</code> <span class="citation">(<a href="#ref-lumley2010">Lumley 2010</a>)</span>.</p>
+<p>Ratios are useful when you want an estimate that is invariant to the
+scale of the weights — for example, wages per hour, spending per
+household member, or disease prevalence ratios.</p>
+<p>A good example uses the Nationscape data. The favorability scale runs
+from 1 (Very favorable) to 4 (Very unfavorable), so we can estimate the
+ratio of Trump’s aggregate favorability score to Biden’s. A ratio less
+than 1 means Trump’s aggregate score is lower — i.e., he is viewed more
+favorably on average; a ratio greater than 1 means Biden is viewed more
+favorably.</p>
+<div class="sourceCode" id="cb61"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb61-1"><a href="#cb61-1" tabindex="-1"></a><span class="fu">get_ratios</span>(</span>
+<span id="cb61-2"><a href="#cb61-2" tabindex="-1"></a>  ns_wave1_clean_svy,</span>
+<span id="cb61-3"><a href="#cb61-3" tabindex="-1"></a>  <span class="at">numerator =</span> cand_favorability_trump,</span>
+<span id="cb61-4"><a href="#cb61-4" tabindex="-1"></a>  <span class="at">denominator =</span> cand_favorability_biden</span>
+<span id="cb61-5"><a href="#cb61-5" tabindex="-1"></a>)</span></code></pre></div>
+<pre><code>#&gt; # A tibble: 1 × 4
+#&gt;   ratio ci_low ci_high     n
+#&gt;   &lt;dbl&gt;  &lt;dbl&gt;   &lt;dbl&gt; &lt;int&gt;
+#&gt; 1  1.16   1.12    1.20  5278</code></pre>
+<hr />
+</div>
+<div id="get_quantiles" class="section level3">
+<h3><code>get_quantiles()</code></h3>
+<p><code>get_quantiles()</code> estimates survey-weighted quantiles
+using the Woodruff (1952) confidence interval method. Confidence
+intervals are derived by inverting the weighted CDF rather than assuming
+normality, so they are generally <strong>asymmetric</strong> around the
+estimate and always respect the range of the data. By default, it
+calculates the quantiles at the 25th, 50th, and 75th percentile.</p>
+<div class="sourceCode" id="cb63"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb63-1"><a href="#cb63-1" tabindex="-1"></a><span class="co"># Quartiles and median of age (default probs = c(0.25, 0.5, 0.75))</span></span>
+<span id="cb63-2"><a href="#cb63-2" tabindex="-1"></a><span class="fu">get_quantiles</span>(ns_wave1_svy, age)</span></code></pre></div>
+<pre><code>#&gt; # A tibble: 3 × 5
+#&gt;   quantile estimate ci_low ci_high     n
+#&gt;   &lt;chr&gt;       &lt;dbl&gt;  &lt;dbl&gt;   &lt;dbl&gt; &lt;int&gt;
+#&gt; 1 p25            32     31      34  6422
+#&gt; 2 p50            47     46      49  6422
+#&gt; 3 p75            62     62      63  6422</code></pre>
+<div id="choosing-quantiles" class="section level4">
+<h4>Choosing quantiles</h4>
+<p>Pass any numeric vector to <code>probs</code>. For the median
+alone:</p>
+<div class="sourceCode" id="cb65"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb65-1"><a href="#cb65-1" tabindex="-1"></a><span class="fu">get_quantiles</span>(ns_wave1_svy, age, <span class="at">probs =</span> <span class="fl">0.5</span>)</span></code></pre></div>
+<pre><code>#&gt; # A tibble: 1 × 5
+#&gt;   quantile estimate ci_low ci_high     n
+#&gt;   &lt;chr&gt;       &lt;dbl&gt;  &lt;dbl&gt;   &lt;dbl&gt; &lt;int&gt;
+#&gt; 1 p50            47     46      49  6422</code></pre>
+<p>For deciles of age:</p>
+<div class="sourceCode" id="cb67"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb67-1"><a href="#cb67-1" tabindex="-1"></a><span class="fu">get_quantiles</span>(ns_wave1_svy, age, <span class="at">probs =</span> <span class="fu">seq</span>(<span class="fl">0.1</span>, <span class="fl">0.9</span>, <span class="fl">0.1</span>))</span></code></pre></div>
+<pre><code>#&gt; # A tibble: 9 × 5
+#&gt;   quantile estimate ci_low ci_high     n
+#&gt;   &lt;chr&gt;       &lt;dbl&gt;  &lt;dbl&gt;   &lt;dbl&gt; &lt;int&gt;
+#&gt; 1 p10            24     24      25  6422
+#&gt; 2 p20            29     29      31  6422
+#&gt; 3 p30            35     34      37  6422
+#&gt; 4 p40            40     40      42  6422
+#&gt; 5 p50            47     46      49  6422
+#&gt; 6 p60            53     52      55  6422
+#&gt; 7 p70            59     59      61  6422
+#&gt; 8 p80            64     63      66  6422
+#&gt; 9 p90            71     71      72  6422</code></pre>
+</div>
+</div>
+<div id="subgroup-analysis-the-group-argument" class="section level3">
+<h3>Subgroup analysis — the <code>group</code> argument</h3>
+<p>Every analysis function accepts a <code>group</code> argument for
+computing estimates separately within levels of a categorical variable.
+Pass a bare column name or multiple using <code>c()</code>. For example,
+we’ll look at Trump consideration by party identification.</p>
+<div class="sourceCode" id="cb69"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb69-1"><a href="#cb69-1" tabindex="-1"></a><span class="fu">get_freqs</span>(ns_wave1_svy, consider_trump, <span class="at">group =</span> pid3)</span></code></pre></div>
+<pre><code>#&gt; # A tibble: 12 × 4
+#&gt;    pid3           consider_trump    pct     n
+#&gt;    &lt;fct&gt;          &lt;fct&gt;           &lt;dbl&gt; &lt;int&gt;
+#&gt;  1 Democrat       Yes            0.0501   136
+#&gt;  2 Democrat       No             0.887   2042
+#&gt;  3 Democrat       Don&#39;t know     0.0626   111
+#&gt;  4 Republican     Yes            0.775   1403
+#&gt;  5 Republican     No             0.128    227
+#&gt;  6 Republican     Don&#39;t know     0.0969   183
+#&gt;  7 Independent    Yes            0.238    475
+#&gt;  8 Independent    No             0.566   1071
+#&gt;  9 Independent    Don&#39;t know     0.195    316
+#&gt; 10 Something else Yes            0.209     73
+#&gt; 11 Something else No             0.570    272
+#&gt; 12 Something else Don&#39;t know     0.221     91</code></pre>
+<p>Rows where the grouping variable is <code>NA</code> are excluded from
+all groups and do not appear in the output. Responses within each group
+sum to 100% for <code>get_freqs()</code>.</p>
+<hr />
+</div>
+<div id="controlling-uncertainty-output" class="section level3">
+<h3>Controlling uncertainty output</h3>
+<p>All analysis functions share a common <code>variance</code> argument.
+You can request any combination of:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Code</th>
+<th>What it returns</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>&quot;se&quot;</code></td>
+<td>Standard error</td>
+</tr>
+<tr class="even">
+<td><code>&quot;ci&quot;</code></td>
+<td>Confidence interval: <code>ci_low</code>, <code>ci_high</code></td>
+</tr>
+<tr class="odd">
+<td><code>&quot;var&quot;</code></td>
+<td>Variance (square of the SE)</td>
+</tr>
+<tr class="even">
+<td><code>&quot;cv&quot;</code></td>
+<td>Coefficient of variation (SE / estimate)</td>
+</tr>
+<tr class="odd">
+<td><code>&quot;moe&quot;</code></td>
+<td>Margin of error at <code>conf_level</code></td>
+</tr>
+<tr class="even">
+<td><code>&quot;deff&quot;</code></td>
+<td>Design effect (complex design variance / SRS variance)</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>conf_level</code> argument controls the confidence level
+for <code>&quot;ci&quot;</code> and <code>&quot;moe&quot;</code>. The default is
+<code>0.95</code>; for a 90% CI:</p>
+<div class="sourceCode" id="cb71"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb71-1"><a href="#cb71-1" tabindex="-1"></a><span class="fu">get_means</span>(</span>
+<span id="cb71-2"><a href="#cb71-2" tabindex="-1"></a>  ns_wave1_svy,</span>
+<span id="cb71-3"><a href="#cb71-3" tabindex="-1"></a>  age,</span>
+<span id="cb71-4"><a href="#cb71-4" tabindex="-1"></a>  <span class="at">variance =</span> <span class="fu">c</span>(<span class="st">&quot;se&quot;</span>, <span class="st">&quot;ci&quot;</span>, <span class="st">&quot;moe&quot;</span>),</span>
+<span id="cb71-5"><a href="#cb71-5" tabindex="-1"></a>  <span class="at">conf_level =</span> <span class="fl">0.9</span></span>
+<span id="cb71-6"><a href="#cb71-6" tabindex="-1"></a>)</span></code></pre></div>
+<pre><code>#&gt; # A tibble: 1 × 6
+#&gt;    mean    se ci_low ci_high   moe     n
+#&gt;   &lt;dbl&gt; &lt;dbl&gt;  &lt;dbl&gt;   &lt;dbl&gt; &lt;dbl&gt; &lt;int&gt;
+#&gt; 1  47.2 0.396   46.5    47.8 0.651  6422</code></pre>
+<p>Set <code>variance = NULL</code> to suppress all uncertainty columns
+and return point estimates and sample counts only.</p>
+</div>
+<div id="estimated-population-counts" class="section level3">
+<h3>Estimated population counts</h3>
+<p>Add <code>n_weighted = TRUE</code> to any function to include the
+estimated population count — the sum of weights — alongside the
+unweighted sample count <code>n</code>. Let’s look at Pew’s
+Jewish-Americans data again. Using <code>get_freqs()</code> and
+<code>n_weighted = TRUE</code> we can see proportions and estimated
+populations. In this example, we’re looking at the proportion
+(<code>pct</code>), the number of people from the sample
+(<code>n</code>), and the estimated population size
+(<code>n_weighted</code>) of Jewish- Americans in each age category.</p>
+<div class="sourceCode" id="cb73"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb73-1"><a href="#cb73-1" tabindex="-1"></a><span class="fu">get_freqs</span>(pew_jewish_svy, age4cat, <span class="at">n_weighted =</span> <span class="cn">TRUE</span>)</span></code></pre></div>
+<pre><code>#&gt; # A tibble: 5 × 4
+#&gt;   age4cat      pct     n n_weighted
+#&gt;   &lt;fct&gt;      &lt;dbl&gt; &lt;int&gt;      &lt;dbl&gt;
+#&gt; 1 18-29     0.192    554   1916708.
+#&gt; 2 30-49     0.314   1430   3129220.
+#&gt; 3 50-64     0.231   1431   2300014.
+#&gt; 4 65+       0.241   2336   2406454.
+#&gt; 5 No Answer 0.0220   130    218962.</code></pre>
+<hr />
+</div>
+</div>
+<div id="summary" class="section level2">
+<h2>Summary</h2>
+<table>
+<colgroup>
+<col width="50%" />
+<col width="50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Function</th>
+<th>Use for</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>get_freqs()</code></td>
+<td>Categorical variables — weighted distributions, percentages</td>
+</tr>
+<tr class="even">
+<td><code>get_means()</code></td>
+<td>Continuous variables — weighted means</td>
+</tr>
+<tr class="odd">
+<td><code>get_totals()</code></td>
+<td>Population counts or aggregates — weighted sums</td>
+</tr>
+<tr class="even">
+<td><code>get_ratios()</code></td>
+<td>Ratios of two weighted totals</td>
+</tr>
+<tr class="odd">
+<td><code>get_corr()</code></td>
+<td>Pairwise Pearson correlations</td>
+</tr>
+<tr class="even">
+<td><code>get_quantiles()</code></td>
+<td>Weighted quantiles and median — Woodruff CIs</td>
+</tr>
+</tbody>
+</table>
+<p>All functions: - Return a tibble subclass ready for further analysis
+or display - Accept a <code>group</code> argument for subgroup estimates
+- Accept a <code>variance</code> argument to control which uncertainty
+columns appear - Handle all survey design classes:
+<code>survey_taylor</code>, <code>survey_replicate</code>,
+<code>survey_twophase</code>, and <code>survey_nonprob</code></p>
+<div id="refs" class="references csl-bib-body hanging-indent">
+<div id="ref-lohr2022" class="csl-entry">
+Lohr, Sharon L. 2022. <em>Sampling: Design and Analysis</em>. 3rd ed.
+CRC Press.
+</div>
+<div id="ref-lumley2010" class="csl-entry">
+Lumley, Thomas. 2010. <em>Complex Surveys: A Guide to Analysis Using
+<span>R</span></em>. John Wiley &amp; Sons. <a href="https://doi.org/10.1002/9780470580066">https://doi.org/10.1002/9780470580066</a>.
+</div>
+</div>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>
