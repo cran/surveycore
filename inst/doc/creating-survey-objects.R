@@ -136,3 +136,28 @@ svy_ns
 # Presidential approval rating (July 2019)
 get_freqs(svy_ns, pres_approval)
 
+## ----nonprob-bootstrap--------------------------------------------------------
+set.seed(1)
+n <- 200
+R <- 50
+
+ns_synthetic <- data.frame(
+  pres_approval = sample(c("Approve", "Disapprove", "DK"), n, replace = TRUE),
+  age_grp = sample(c("18-34", "35-54", "55+"), n, replace = TRUE),
+  weight = runif(n, 0.5, 2.5)
+)
+
+# Replicate columns: calibration re-applied on each bootstrap draw.
+# In practice these come from your vendor alongside the main weight column.
+rep_mat <- matrix(runif(n * R, 0.3, 3.0), nrow = n)
+colnames(rep_mat) <- paste0("repwt_", seq_len(R))
+ns_synthetic <- cbind(ns_synthetic, as.data.frame(rep_mat))
+
+svy_np_boot <- as_survey_nonprob(
+  ns_synthetic,
+  weights = weight,
+  repweights = starts_with("repwt_"),
+  type = "bootstrap"
+)
+svy_np_boot
+

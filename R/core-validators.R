@@ -7,9 +7,9 @@
 # on success; call cli_abort() or cli_warn() on failure.
 #
 # The 3-layer validator architecture (per phase-0-implementation-plan-v2.md):
-#   Layer 1 — S7 class validators    (R/00-s7-classes.R)
-#   Layer 2 — these helpers          (R/02-validators.R)  <-- this file
-#   Layer 3 — constructor validation (R/03-constructors.R)
+#   Layer 1 — S7 class validators    (R/core-classes.R)
+#   Layer 2 — these helpers          (R/core-validators.R)  <-- this file
+#   Layer 3 — constructor validation (R/core-constructors.R)
 #
 # No logic from one layer is duplicated in another.
 # Error classes match plans/error-messages.md exactly.
@@ -385,6 +385,28 @@ NULL
         )
       ),
       class = "surveycore_error_rscales_length"
+    )
+  }
+
+  # Check for non-numeric, NA, or negative values.
+  n_na <- sum(is.na(rscales))
+  n_neg <- sum(rscales[!is.na(rscales)] < 0)
+  if (!is.numeric(rscales) || n_na > 0L || n_neg > 0L) {
+    cli::cli_abort(
+      c(
+        "x" = paste0(
+          "{.arg rscales} must be a non-negative numeric vector ",
+          "with no NA values."
+        ),
+        "i" = paste0(
+          "Got {n_na} NA value(s) and/or {n_neg} negative value(s)."
+        ),
+        "v" = paste0(
+          "Supply a numeric vector of length {n_rep} with ",
+          "all values >= 0."
+        )
+      ),
+      class = "surveycore_error_rscales_na"
     )
   }
 

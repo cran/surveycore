@@ -113,6 +113,7 @@ COVARIANCE_META_KEYS <- c(FAMILY_META_KEYS, "method")
 QUANTILES_META_KEYS <- c(FAMILY_META_KEYS, "probs")
 T_TEST_META_KEYS <- c(FAMILY_META_KEYS, "by")
 PAIRWISE_META_KEYS <- c(FAMILY_META_KEYS, "by", "pval_adj")
+EFFECTIVE_N_META_KEYS <- c(FAMILY_META_KEYS, "method")
 DIFFS_META_KEYS <- c(
   FAMILY_META_KEYS,
   "treats",
@@ -140,7 +141,7 @@ ANOVA_META_KEYS <- c("model", "method", "test", "terms")
 #' @param design   A survey design object.
 #' @param var_name Character(1). Column name in `design@data`.
 #' @return Named list with keys `variable_label`, `question_preface`,
-#'   `value_labels`, and `sata`.
+#'   `value_labels`, `sata`, and `higher_is`.
 #' @noRd
 .extract_var_meta <- function(design, var_name) {
   col <- design@data[[var_name]]
@@ -161,11 +162,14 @@ ANOVA_META_KEYS <- c("model", "method", "test", "terms")
 
   sata <- isTRUE(design@metadata@sata[[var_name]])
 
+  higher_is <- design@metadata@higher_is[[var_name]] %||% NULL
+
   list(
     variable_label = variable_label,
     question_preface = question_preface,
     value_labels = value_labels,
-    sata = sata
+    sata = sata,
+    higher_is = higher_is
   )
 }
 
@@ -793,10 +797,11 @@ ANOVA_META_KEYS <- c("model", "method", "test", "terms")
 #' and `survey_glm()` function, before any other validation or tidy-select
 #' resolution.
 #'
-#' All five concrete design classes (`survey_taylor`, `survey_replicate`,
+#' All four concrete design classes (`survey_taylor`, `survey_replicate`,
 #' `survey_twophase`, `survey_nonprob`) and the abstract `survey_base` are
-#' accepted. Only objects that do not inherit from `survey_base` at all trigger
-#' the error.
+#' accepted. `survey_collection` is not accepted and is rejected by
+#' upstream dispatch logic before `.check_unsupported_class()` is called.
+#' Only objects that do not inherit from `survey_base` at all trigger the error.
 #'
 #' @param design  The first argument passed to a `get_*()` or fitting function.
 #' @param fn_name Character(1). Calling function name, used in error messages.
@@ -964,7 +969,7 @@ ANOVA_META_KEYS <- c("model", "method", "test", "terms")
 #' - Taylor: `Σ_h(n_h - 1)` = total PSUs − number of strata.
 #' - Replicate: `R - 1` where `R` is the number of replicate weight columns.
 #' - Twophase: Phase-1 Taylor degrees of freedom.
-#' - SRS / Calibrated (`survey_nonprob`): `n - 1` (conservative approximation).
+#' - Non-probability (`survey_nonprob`): `Inf` — no design-based df.
 #'
 #' @param design A survey design object inheriting from `survey_base`.
 #' @return Numeric(1). Design-based degrees of freedom, always ≥ 1.
@@ -992,8 +997,56 @@ ANOVA_META_KEYS <- c("model", "method", "test", "terms")
     subset <- design@data[[design@variables$subset]]
     ph1_data <- design@data[subset, , drop = FALSE]
     max(1, .degf_taylor(ph1_data, design@variables$phase1))
+  } else if (S7::S7_inherits(design, survey_nonprob)) {
+    Inf
   } else {
-    # survey_nonprob, unknown
     max(1L, nrow(design@data) - 1L)
   }
+}
+
+
+# ── .nonprob_rep_na_warn() ────────────────────────────────────────────────────
+#
+# Issue a warning when >5% of bootstrap replicates produce NA estimates for a
+# survey_nonprob domain cell. Returns TRUE (sentinel) when all replicates are
+# NA (caller must return NA-filled result). Returns NULL otherwise.
+#
+# @param design     A survey design object.
+# @param na_frac    Fraction of replicates that are NA (0 to 1).
+# @param na_dropped Integer count of NA replicates.
+# @param R          Total number of replicates.
+# @param scale      The scale factor used in the variance formula.
+# @return NULL (no action), or TRUE (all-NA sentinel).
+# @noRd
+.nonprob_rep_na_warn <- function(design, na_frac, na_dropped, R, scale) {
+  if (!S7::S7_inherits(design, survey_nonprob)) {
+    return(NULL)
+  }
+  if (na_frac == 0) {
+    return(NULL)
+  }
+  if (na_frac > 0.05) {
+    cli::cli_warn(
+      c(
+        "!" = paste0(
+          "{na_dropped} of {R} replicates have no observations in ",
+          "this domain ({round(100 * na_frac, 1)}% of R)."
+        ),
+        "i" = paste0(
+          "Standard errors for this cell understate variance because the ",
+          "scale factor {.code {round(scale, 4)}} was computed for {R} ",
+          "replicates but only {R - na_dropped} contribute."
+        ),
+        "i" = paste0(
+          "Consider collapsing small domain categories or increasing R in ",
+          "{.fn surveywts::create_bootstrap_weights}."
+        )
+      ),
+      class = "surveycore_warning_domain_replicates_na"
+    )
+  }
+  if (na_frac == 1.0) {
+    return(TRUE) # sentinel: caller must return its own NA-filled result shape
+  }
+  NULL
 }

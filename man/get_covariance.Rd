@@ -162,7 +162,6 @@ get_covariance(d, x = c(ridageyr, bpxsy1), diagonal = TRUE)
 
 # With grouping
 get_covariance(d, x = c(ridageyr, bpxsy1), group = riagendr)
-
 }
 \references{
 Mood, A. M., Graybill, F. A., & Boes, D. C. (1974).
@@ -182,6 +181,7 @@ Other analysis:
 \code{\link{get_anova}()},
 \code{\link{get_corr}()},
 \code{\link{get_diffs}()},
+\code{\link{get_effective_n}()},
 \code{\link{get_freqs}()},
 \code{\link{get_means}()},
 \code{\link{get_pairwise}()},

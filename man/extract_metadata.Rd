@@ -30,26 +30,34 @@ survey design object or data frame. Useful for auditing metadata state or
 building codebooks.
 }
 \examples{
-d <- as_survey(nhanes_2017, ids = sdmvpsu, weights = wtint2yr,
-               strata = sdmvstra, nest = TRUE)
+d <- as_survey(
+  nhanes_2017,
+  ids = sdmvpsu,
+  weights = wtint2yr,
+  strata = sdmvstra,
+  nest = TRUE
+)
 d <- set_universe(d, ridageyr = "All participants 0+")
 extract_metadata(d, ridageyr)
 extract_metadata(d, fill = "include")
-
 }
 \seealso{
 Other metadata: 
 \code{\link{classify_question_type}()},
+\code{\link{extract_higher_is}()},
 \code{\link{extract_missing_codes}()},
 \code{\link{extract_question_preface}()},
+\code{\link{extract_reverse_coded}()},
 \code{\link{extract_sata}()},
 \code{\link{extract_universe}()},
 \code{\link{extract_val_labels}()},
 \code{\link{extract_var_label}()},
 \code{\link{extract_var_note}()},
 \code{\link{infer_question_prefaces}()},
+\code{\link{set_higher_is}()},
 \code{\link{set_missing_codes}()},
 \code{\link{set_question_preface}()},
+\code{\link{set_reverse_coded}()},
 \code{\link{set_sata}()},
 \code{\link{set_universe}()},
 \code{\link{set_val_labels}()},

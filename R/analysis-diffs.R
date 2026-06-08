@@ -52,6 +52,16 @@
 #'   `"ci"`. Controls which uncertainty columns appear. Default `"ci"`.
 #' @param conf_level Numeric(1) in (0, 1). Confidence level. Default
 #'   `0.95`.
+#' @param alpha Numeric(1) strictly between 0 and 1. Significance threshold
+#'   used when `show_favorability = TRUE` to classify whether a difference
+#'   is statistically significant. Uses strict `<` (p < alpha). Default
+#'   `0.05`.
+#' @param show_favorability Logical. If `TRUE`, appends two logical columns
+#'   to the result: `favorable` (the difference is statistically significant
+#'   and in the direction indicated by `higher_is` metadata on `x`) and
+#'   `backlash` (significant but in the opposite direction). Requires
+#'   `higher_is` metadata set on `x` via [set_higher_is()]; if not set,
+#'   both columns are all `FALSE`. Default `FALSE`.
 #' @param min_cell_n Integer(1). Minimum unweighted cell size before
 #'   `surveycore_warning_small_cell` fires. Default `30L`.
 #' @param n_weighted Logical. If `TRUE`, includes an `n_weighted` column
@@ -86,9 +96,11 @@
 #'
 #' `get_diffs()` uses two estimation paths:
 #'
-#' - **Clean path** (bivariate Gaussian, no group): extracts coefficients
-#'   directly from `clean()`. The intercept is the reference group mean;
-#'   treatment coefficients are differences from reference.
+#' - **Clean path** (bivariate Gaussian with no covariates and no group, OR
+#'   any family with `scale = "link"`): extracts coefficients directly from
+#'   `clean()`. The intercept is the reference group mean; treatment
+#'   coefficients are differences from reference. When `scale = "link"` and
+#'   the family is non-Gaussian, `mean` and `pct_change` are suppressed.
 #' - **Marginaleffects path** (covariates, non-Gaussian with
 #'   `scale = "ame"`, or group): uses `avg_slopes()` for estimates and
 #'   `avg_predictions()` for means.
@@ -123,16 +135,16 @@
 #'   Columns (in order): group columns (when active), treatment variable,
 #'   `estimate`, `pct_change` (optional), `mean` (optional), `n`,
 #'   `n_weighted` (optional), `se` (optional), `ci_low` (optional),
-#'   `ci_high` (optional), `p_value`, `stars`. Use [meta()] to access
-#'   design type, family, reference level, and other metadata.
+#'   `ci_high` (optional), `p_value`, `stars`, `favorable` (optional),
+#'   `backlash` (optional). Use [meta()] to access design type, family,
+#'   reference level, and other metadata.
 #'
 #' @examples
-#' library(marginaleffects)
-#'
 #' # Create survey design with treatment groups
 #' set.seed(42)
 #' df <- data.frame(
-#'   id = 1:200, wt = runif(200, 0.5, 2),
+#'   id = 1:200,
+#'   wt = runif(200, 0.5, 2),
 #'   dv = rnorm(200, 50, 10),
 #'   arm = factor(sample(c("Control", "A", "B"), 200, TRUE))
 #' )
@@ -143,7 +155,6 @@
 #'
 #' # With percentage change and p-value adjustment
 #' get_diffs(d, dv, arm, show_pct_change = TRUE, pval_adj = "BH")
-#'
 #' @family analysis
 #' @export
 get_diffs <- function(
@@ -160,6 +171,8 @@ get_diffs <- function(
   scale = c("ame", "link"),
   variance = "ci",
   conf_level = 0.95,
+  alpha = 0.05,
+  show_favorability = FALSE,
   min_cell_n = 30L,
   n_weighted = FALSE,
   decimals = NULL,
@@ -192,6 +205,26 @@ get_diffs <- function(
     na.rm = na.rm,
     valid_variance = c("se", "ci")
   )
+
+  # ── Step 1b: Validate alpha ───────────────────────────────────────────────
+  if (
+    !is.numeric(alpha) ||
+      length(alpha) != 1L ||
+      is.na(alpha) ||
+      !is.finite(alpha) ||
+      alpha <= 0 ||
+      alpha >= 1
+  ) {
+    cli::cli_abort(
+      c(
+        "x" = paste0(
+          "{.arg alpha} must be a single numeric value strictly between ",
+          "0 and 1. Got {.val {alpha}}."
+        )
+      ),
+      class = "surveycore_error_alpha_invalid"
+    )
+  }
 
   # ── Step 2: Validate design class ─────────────────────────────────────────
   .check_unsupported_class(design, "get_diffs")
@@ -367,15 +400,20 @@ get_diffs <- function(
   # ── Step 11: Extract estimates ────────────────────────────────────────────
   if (!use_marginaleffects) {
     estimate_method <- "coefficient"
-    mean_method     <- "intercept"
-    estimate_scale  <- "coefficient"
+    mean_method <- "intercept"
+    estimate_scale <- "coefficient"
     result <- .extract_clean_estimates(fit, treats_name, conf_level)
   } else {
     estimate_method <- "avg_slopes"
-    mean_method     <- "avg_predictions"
-    estimate_scale  <- if (scale == "link") "coefficient" else "ame"
+    mean_method <- "avg_predictions"
+    estimate_scale <- if (scale == "link") "coefficient" else "ame"
     result <- .extract_me_estimates(
-      fit, treats_name, group_names, ref_level, scale, suppress_mean
+      fit,
+      treats_name,
+      group_names,
+      ref_level,
+      scale,
+      suppress_mean
     )
   }
 
@@ -383,23 +421,23 @@ get_diffs <- function(
   domain_mask <- .apply_domain(design)
   wt_var <- design@variables$weights
   out <- .build_diffs_output(
-    result              = result,
-    design              = design,
-    treats_name         = treats_name,
-    group_names         = group_names,
-    ref_level           = ref_level,
-    domain_mask         = domain_mask,
-    wt_var              = wt_var,
-    show_means          = show_means,
+    result = result,
+    design = design,
+    treats_name = treats_name,
+    group_names = group_names,
+    ref_level = ref_level,
+    domain_mask = domain_mask,
+    wt_var = wt_var,
+    show_means = show_means,
     use_marginaleffects = use_marginaleffects,
-    pval_adj            = pval_adj,
-    show_pct_change     = show_pct_change,
-    suppress_mean       = suppress_mean,
-    min_cell_n          = min_cell_n,
-    variance            = variance,
-    n_weighted          = n_weighted
+    pval_adj = pval_adj,
+    show_pct_change = show_pct_change,
+    suppress_mean = suppress_mean,
+    min_cell_n = min_cell_n,
+    variance = variance,
+    n_weighted = n_weighted
   )
-  col_vecs  <- out$col_vecs
+  col_vecs <- out$col_vecs
   groups_df <- out$groups_df
 
   # ── Step 17a: Apply label_values ──────────────────────────────────────────
@@ -410,7 +448,9 @@ get_diffs <- function(
   names(label_df) <- treats_name
 
   if (ncol(groups_df) > 0L) {
-    for (gn in group_names) label_df[[gn]] <- groups_df[[gn]]
+    for (gn in group_names) {
+      label_df[[gn]] <- groups_df[[gn]]
+    }
   }
 
   label_df <- .apply_group_labels(
@@ -423,7 +463,10 @@ get_diffs <- function(
 
   if (ncol(groups_df) > 0L) {
     groups_df <- .apply_group_labels(
-      groups_df, group_names, design, label_values
+      groups_df,
+      group_names,
+      design,
+      label_values
     )
   }
 
@@ -446,6 +489,39 @@ get_diffs <- function(
 
   # ── Step 20: Attach .meta ────────────────────────────────────────────────
   x_meta <- .extract_var_meta(design, x_name)
+
+  # ── Step 20a: Favorability columns ───────────────────────────────────────
+  if (isTRUE(show_favorability)) {
+    higher_is_val <- x_meta$higher_is
+    pval_col <- if ("p_value" %in% names(result)) "p_value" else "p.value"
+    p_vals <- result[[pval_col]]
+    sig <- !is.na(p_vals) & p_vals < alpha
+
+    favorable <- logical(nrow(result))
+    backlash <- logical(nrow(result))
+
+    if (!is.null(higher_is_val)) {
+      est <- result$estimate
+      if (higher_is_val == "better") {
+        favorable[sig] <- est[sig] > 0
+        backlash[sig] <- est[sig] < 0
+      } else if (higher_is_val == "worse") {
+        favorable[sig] <- est[sig] < 0
+        backlash[sig] <- est[sig] > 0
+      }
+    }
+
+    attr(favorable, "label") <- "Favorable"
+    attr(backlash, "label") <- "Backlash"
+
+    saved_meta <- attr(result, ".meta")
+    saved_class <- class(result)
+    result$favorable <- favorable
+    result$backlash <- backlash
+    attr(result, ".meta") <- saved_meta
+    class(result) <- saved_class
+  }
+
   treats_meta <- .extract_var_meta(design, treats_name)
   treats_meta$name <- treats_name
   treats_meta$ref_level <- ref_level
@@ -473,22 +549,22 @@ get_diffs <- function(
 
   # ── Step 21: Column-level labels ──────────────────────────────────────────
   col_labels <- list(
-    estimate   = paste0("Difference relative to ", ref_level),
+    estimate = paste0("Difference relative to ", ref_level),
     pct_change = "% Change",
-    mean       = "Mean",
-    n          = "N",
+    mean = "Mean",
+    n = "N",
     n_weighted = "N (weighted)",
-    se         = "Std. Error",
-    ci_low     = "Low CI",
-    ci_high    = "High CI",
-    p_value    = "P-Value",
-    stars      = ""
+    se = "Std. Error",
+    ci_low = "Low CI",
+    ci_high = "High CI",
+    p_value = "P-Value",
+    stars = ""
   )
   broom_labels <- list(
     std.error = "Std. Error",
-    conf.low  = "Low CI",
+    conf.low = "Low CI",
     conf.high = "High CI",
-    p.value   = "P-Value"
+    p.value = "P-Value"
   )
   treats_label <- design@metadata@variable_labels[[treats_name]]
   if (is.null(treats_label)) {

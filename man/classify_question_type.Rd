@@ -48,29 +48,40 @@ get \code{type = "battery"}.
 Group numbers are assigned sequentially by first appearance in the input.
 }
 \examples{
-d <- as_survey(nhanes_2017, ids = sdmvpsu, weights = wtint2yr,
-               strata = sdmvstra, nest = TRUE)
-d <- set_question_preface(d, riagendr = "Demographics",
-                             ridageyr = "Demographics")
+d <- as_survey(
+  nhanes_2017,
+  ids = sdmvpsu,
+  weights = wtint2yr,
+  strata = sdmvstra,
+  nest = TRUE
+)
+d <- set_question_preface(
+  d,
+  riagendr = "Demographics",
+  ridageyr = "Demographics"
+)
 d <- set_sata(d, riagendr, ridageyr)
 classify_question_type(d, riagendr, ridageyr, bpxsy1)
-
 }
 \seealso{
 \code{\link[=set_sata]{set_sata()}}, \code{\link[=extract_sata]{extract_sata()}}, \code{\link[=set_question_preface]{set_question_preface()}}
 
 Other metadata: 
+\code{\link{extract_higher_is}()},
 \code{\link{extract_metadata}()},
 \code{\link{extract_missing_codes}()},
 \code{\link{extract_question_preface}()},
+\code{\link{extract_reverse_coded}()},
 \code{\link{extract_sata}()},
 \code{\link{extract_universe}()},
 \code{\link{extract_val_labels}()},
 \code{\link{extract_var_label}()},
 \code{\link{extract_var_note}()},
 \code{\link{infer_question_prefaces}()},
+\code{\link{set_higher_is}()},
 \code{\link{set_missing_codes}()},
 \code{\link{set_question_preface}()},
+\code{\link{set_reverse_coded}()},
 \code{\link{set_sata}()},
 \code{\link{set_universe}()},
 \code{\link{set_val_labels}()},

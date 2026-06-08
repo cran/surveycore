@@ -12,7 +12,7 @@
 #
 # Validators implement Layer 1 structural invariants only (per 3-layer
 # validator architecture in phase-0-implementation-plan-v2.md). User-input
-# validation lives in R/03-constructors.R (Layer 3).
+# validation lives in R/core-constructors.R (Layer 3).
 #
 # Error classes match plans/error-messages.md exactly.
 
@@ -41,6 +41,14 @@
 #' @param sata A named list mapping variable names to `TRUE` for variables
 #'   that are select-all-that-apply (SATA). Only variables explicitly marked
 #'   as SATA appear in this list — absence means the variable is not SATA.
+#' @param higher_is A named list mapping variable names to `"better"` or
+#'   `"worse"`, indicating the direction of improvement for that variable.
+#'   Absent keys mean the direction is unset. Use [set_higher_is()] and
+#'   [extract_higher_is()] to access this property.
+#' @param reverse_coded A named list mapping variable names to `TRUE` for
+#'   variables that are reverse-coded. Absent keys mean the variable is not
+#'   reverse-coded. Use [set_reverse_coded()] and [extract_reverse_coded()] to
+#'   access this property.
 #' @param transformations A named list tracking variable transformation
 #'   history (populated automatically during operations).
 #' @param weighting_history A list recording weighting operations applied to
@@ -64,7 +72,6 @@
 #' )
 #' m@variable_labels$age
 #' m@value_labels$sex
-#'
 #' @family metadata
 #' @export
 survey_metadata <- S7::new_class(
@@ -95,6 +102,14 @@ survey_metadata <- S7::new_class(
       default = quote(list())
     ),
     sata = S7::new_property(
+      S7::class_list,
+      default = quote(list())
+    ),
+    higher_is = S7::new_property(
+      S7::class_list,
+      default = quote(list())
+    ),
+    reverse_coded = S7::new_property(
       S7::class_list,
       default = quote(list())
     ),
@@ -185,6 +200,10 @@ survey_base <- S7::new_class(
 #' @param groups Set by surveytidy's `group_by()`. Always `character(0)` in
 #'   standalone surveycore use.
 #' @param call Language object capturing the construction call.
+#' @param calibration A list of calibration data elements produced by
+#'   [as_caldata()], or `NULL` (default) for no calibration. When non-`NULL`,
+#'   variance estimation routines apply a Deville-Sarndal calibration
+#'   correction.
 #'
 #' @section Design variables (`@variables`):
 #' \describe{
@@ -206,14 +225,38 @@ survey_base <- S7::new_class(
 #'   metadata = survey_metadata(),
 #'   variables = list(),
 #'   groups = character(0),
-#'   call = NULL
+#'   call = NULL,
+#'   calibration = NULL
 #' )
 #'
 #' @examples
 #' # Prefer as_survey() over calling survey_taylor() directly
-#' d <- as_survey(gss_2024, ids = vpsu, weights = wtssps,
-#'                strata = vstrat, nest = TRUE)
+#' d <- as_survey(
+#'   gss_2024,
+#'   ids = vpsu,
+#'   weights = wtssps,
+#'   strata = vstrat,
+#'   nest = TRUE
+#' )
 #' class(d)
+#' @references
+#' Deville, J.-C. and Sarndal, C.-E. (1992) Calibration estimators in survey
+#' sampling. \emph{Journal of the American Statistical Association}
+#' \bold{87}(418), 376--382.
+#'
+#' Deville, J.-C., Sarndal, C.-E. and Sautory, O. (1993) Generalized raking
+#' procedures in survey sampling. \emph{Journal of the American Statistical
+#' Association} \bold{88}(423), 1013--1020.
+#'
+#' Lumley, T. (2010) \emph{Complex Surveys: A Guide to Analysis Using R}.
+#' John Wiley and Sons.
+#'
+#' Rao, J.N.K., Yung, W. and Hidiroglou, M.A. (2002) Estimating equations for
+#' the analysis of survey data using poststratification information.
+#' \emph{Sankhya} \bold{64-A}, 22--36.
+#'
+#' Sarndal, C-E., Swensson, B. and Wretman, J. (1992)
+#' \emph{Model Assisted Survey Sampling}. Springer.
 #'
 #' @seealso [as_survey()] to create a `survey_taylor` object.
 #' @family constructors
@@ -221,7 +264,9 @@ survey_base <- S7::new_class(
 survey_taylor <- S7::new_class(
   "survey_taylor",
   parent = survey_base,
-  properties = list(),
+  properties = list(
+    calibration = S7::new_property(default = NULL)
+  ),
   validator = function(self) {
     # ── Gather all named design column names ─────────────────────────────────
     # c() with NULL args drops them automatically
@@ -351,6 +396,10 @@ survey_taylor <- S7::new_class(
 #' @param groups Set by surveytidy's `group_by()`. Always `character(0)` in
 #'   standalone surveycore use.
 #' @param call Language object capturing the construction call.
+#' @param calibration A list of calibration data elements produced by
+#'   [as_caldata()], or `NULL` (default) for no calibration. When non-`NULL`,
+#'   variance estimation routines apply a Deville-Sarndal calibration
+#'   correction.
 #'
 #' @section Design variables (`@variables`):
 #' \describe{
@@ -376,17 +425,47 @@ survey_taylor <- S7::new_class(
 #'   metadata = survey_metadata(),
 #'   variables = list(),
 #'   groups = character(0),
-#'   call = NULL
+#'   call = NULL,
+#'   calibration = NULL
 #' )
 #'
 #' @examples
 #' # Prefer as_survey_replicate() over calling survey_replicate() directly
 #' set.seed(1)
-#' df <- data.frame(y = rnorm(20), wt = runif(20, 1, 3),
-#'                  rep1 = runif(20, 0.5, 2), rep2 = runif(20, 0.5, 2))
-#' d <- as_survey_replicate(df, weights = wt,
-#'                          repweights = starts_with("rep"), type = "BRR")
+#' df <- data.frame(
+#'   y = rnorm(20),
+#'   wt = runif(20, 1, 3),
+#'   rep1 = runif(20, 0.5, 2),
+#'   rep2 = runif(20, 0.5, 2)
+#' )
+#' d <- as_survey_replicate(
+#'   df,
+#'   weights = wt,
+#'   repweights = starts_with("rep"),
+#'   type = "BRR"
+#' )
 #' class(d)
+#' @references
+#' Canty, A.J. and Davison, A.C. (1999) Resampling-based variance estimation
+#' for labour force surveys. \emph{The Statistician} \bold{48}(3), 379--391.
+#'
+#' Deville, J.-C. and Sarndal, C.-E. (1992) Calibration estimators in survey
+#' sampling. \emph{Journal of the American Statistical Association}
+#' \bold{87}(418), 376--382.
+#'
+#' Deville, J.-C., Sarndal, C.-E. and Sautory, O. (1993) Generalized raking
+#' procedures in survey sampling. \emph{Journal of the American Statistical
+#' Association} \bold{88}(423), 1013--1020.
+#'
+#' Judkins, D.R. (1990) Fay's method for variance estimation.
+#' \emph{Journal of the American Statistical Association}
+#' \bold{85}(410), 895--904.
+#'
+#' Rao, J.N.K., Wu, C.F.J. and Yue, K. (1992) Some recent work on resampling
+#' methods for complex surveys. \emph{Survey Methodology} \bold{18}(2),
+#' 209--217.
+#'
+#' Shao, J. and Tu, D. (1995) \emph{The Jackknife and Bootstrap}. Springer.
 #'
 #' @seealso [as_survey_replicate()] to create a `survey_replicate` object.
 #' @family constructors
@@ -394,7 +473,9 @@ survey_taylor <- S7::new_class(
 survey_replicate <- S7::new_class(
   "survey_replicate",
   parent = survey_base,
-  properties = list(),
+  properties = list(
+    calibration = S7::new_property(default = NULL)
+  ),
   validator = function(self) {
     weights_var <- self@variables$weights
     repweights_vars <- self@variables$repweights
@@ -525,13 +606,16 @@ survey_replicate <- S7::new_class(
 #' @examples
 #' # Prefer as_survey_twophase() over calling survey_twophase() directly
 #' set.seed(1)
-#' df <- data.frame(id = 1:100, y = rnorm(100), x = rnorm(100),
-#'                  wt = runif(100, 1, 3),
-#'                  in_phase2 = c(rep(TRUE, 40), rep(FALSE, 60)))
+#' df <- data.frame(
+#'   id = 1:100,
+#'   y = rnorm(100),
+#'   x = rnorm(100),
+#'   wt = runif(100, 1, 3),
+#'   in_phase2 = c(rep(TRUE, 40), rep(FALSE, 60))
+#' )
 #' phase1 <- as_survey(df, weights = wt)
 #' d <- as_survey_twophase(phase1, subset = in_phase2)
 #' class(d)
-#'
 #' @seealso [as_survey_twophase()] to create a `survey_twophase` object.
 #' @family constructors
 #' @export
@@ -689,12 +773,16 @@ survey_twophase <- S7::new_class(
 #' )
 #'
 #' @examples
-#' d1 <- as_survey(gss_2024, ids = vpsu, weights = wtssps,
-#'                 strata = vstrat, nest = TRUE)
+#' d1 <- as_survey(
+#'   gss_2024,
+#'   ids = vpsu,
+#'   weights = wtssps,
+#'   strata = vstrat,
+#'   nest = TRUE
+#' )
 #' coll <- survey_collection(surveys = list(gss = d1))
 #' length(coll)
 #' names(coll)
-#'
 #' @seealso [as_survey_collection()] to build a collection from survey
 #'   objects; [add_survey()] / [remove_survey()] to mutate an existing
 #'   collection.
@@ -741,7 +829,7 @@ survey_collection <- S7::new_class(
     if (is.null(nms) || any(nms == "") || any(is.na(nms))) {
       cli::cli_abort(
         c("x" = "All surveys in the collection must be named."),
-        class = "surveycore_error_collection_empty"
+        class = "surveycore_error_collection_unnamed"
       )
     }
 
@@ -859,32 +947,39 @@ survey_collection <- S7::new_class(
 
 # ── survey_nonprob ──────────────────────────────────────────────────────────
 
-#' Calibrated / Non-Probability Survey Design
+#' Non-probability Samples
 #'
-#' A survey design object for non-probability samples and post-hoc calibrated
-#' designs (e.g., raked online panels, post-stratified samples). Create with
+#' A survey design object for non-probability samples (e.g., online panels,
+#' quota samples, volunteer panels) with calibration weights (including raking
+#' and post-stratification) or inverse probability weighting (IPW)
+#' pseudo-weights. Create with
 #' [as_survey_nonprob()].
 #'
-#' @section Phase 2.5 skeleton:
-#' This class is a **skeleton** added in Phase 0 to reserve its place in the
-#' class hierarchy. The constructor [as_survey_nonprob()] accepts
-#' pre-computed calibration weights and stores calibration provenance from
-#' \pkg{surveywts} output.
-#'
-#' Full functionality — including bootstrap variance with re-calibration on
-#' each replicate — will be implemented in Phase 2.5 alongside the
-#' \pkg{surveywts} package. Until then, estimation uses SRS-based variance
-#' (same assumption as [as_survey()] with weights only).
+#' @section Variance estimation:
+#' Two modes are available, selected by whether `@variables$repweights` is
+#' `NULL`:
+#' \describe{
+#'   \item{**SRS approximation** (no replicate weights)}{Standard errors treat
+#'     the calibrated weights as fixed and assume simple random sampling. This
+#'     understates calibration uncertainty and should only be used when replicate
+#'     weights are unavailable.}
+#'   \item{**Replicate variance** (repweights supplied)}{Bootstrap or jackknife
+#'     replicate weights propagate calibration uncertainty into the variance
+#'     estimate. Each replicate column must contain calibrated weights
+#'     re-estimated on one replicate draw. This is the recommended approach.}
+#' }
+#' See [as_survey_nonprob()] for the full parameter interface, including
+#' `type`, `scale`, `rscales`, and `mse`.
 #'
 #' @section Non-probability samples:
 #' Unlike [as_survey()], [as_survey_replicate()], and [as_survey_twophase()],
-#' this
-#' class does **not** assume a probability sampling design. Standard errors
-#' produced from a `survey_nonprob` object rest on a model-assisted SRS
+#' this class does **not** assume a probability sampling design. When no
+#' replicate weights are supplied, standard errors rest on a model-assisted SRS
 #' assumption, which is consistent with common practice for calibrated
-#' non-probability samples (e.g., raked online panels). See
-#' `vignette("creating-survey-objects")` for guidance on when this is
-#' appropriate and what the limitations are.
+#' non-probability samples (e.g., raked online panels). When replicate weights
+#' are supplied, bootstrap or jackknife variance is used instead. See
+#' `vignette("creating-survey-objects")` for guidance on choosing between these
+#' modes and the limitations of each.
 #'
 #' @param data A `data.frame` containing the survey data. Prefer
 #'   [as_survey_nonprob()] over calling this constructor directly.
@@ -897,6 +992,9 @@ survey_collection <- S7::new_class(
 #'   or `NULL` if calibration was performed externally. Stores the
 #'   calibration targets, variables, and trimming parameters for
 #'   reproducibility and future bootstrap re-calibration. Default `NULL`.
+#' @param reference_sample Optional [survey_taylor] object representing the
+#'   probability-based reference sample used to estimate propensity scores or
+#'   calibration targets. Stored for reproducibility. Default `NULL`.
 #' @param groups Set by surveytidy's `group_by()`. Always `character(0)` in
 #'   standalone surveycore use.
 #' @param call Language object capturing the construction call.
@@ -904,6 +1002,14 @@ survey_collection <- S7::new_class(
 #' @section Design variables (`@variables`):
 #' \describe{
 #'   \item{`weights`}{Character string naming the (calibrated) weight column.}
+#'   \item{`repweights`}{Character vector of bootstrap replicate weight column
+#'     names, or `NULL` when no replicate weights are present.}
+#'   \item{`type`}{Replicate type. Only `"bootstrap"` is supported for
+#'     non-probability samples (`"JK1"`, `"JK2"`, and `"JKn"` are not
+#'     accepted); or `NULL` when no replicate weights are present.}
+#'   \item{`scale`}{Numeric scale factor for the variance formula, or `NULL`.}
+#'   \item{`rscales`}{Per-replicate scale factors, or `NULL`.}
+#'   \item{`mse`}{Logical. `TRUE` for MSE form of variance, or `NULL`.}
 #'   \item{`probs_provided`}{Always `FALSE` for calibrated designs.}
 #' }
 #'
@@ -920,11 +1026,11 @@ survey_collection <- S7::new_class(
 #'   variables = list(),
 #'   groups = character(0),
 #'   call = NULL,
-#'   calibration = NULL
+#'   calibration = NULL,
+#'   reference_sample = NULL
 #' )
 #' @seealso [as_survey_nonprob()] to create a `survey_nonprob` object.
 #' @family constructors
-#' @keywords internal
 #' @export
 survey_nonprob <- S7::new_class(
   "survey_nonprob",
@@ -933,7 +1039,10 @@ survey_nonprob <- S7::new_class(
     # Stores calibration provenance from surveywts output.
     # NULL when calibration was done externally.
     # RESERVED for full population in Phase 2.5.
-    calibration = S7::new_property(default = NULL)
+    calibration = S7::new_property(default = NULL),
+    # Optional survey_taylor reference sample used for propensity estimation.
+    # NULL when not supplied. Type-checked in as_survey_nonprob() (Layer 3).
+    reference_sample = S7::new_property(default = NULL)
   ),
   validator = function(self) {
     weights_var <- self@variables$weights

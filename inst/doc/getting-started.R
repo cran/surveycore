@@ -1,51 +1,42 @@
 ## ----setup, include=FALSE-----------------------------------------------------
 library(surveycore)
 knitr::opts_chunk$set(
-  comment = "#>"
+  comment = "#>",
+  eval = requireNamespace("surveytidy", quietly = TRUE)
 )
 
 ## ----as_survey----------------------------------------------------------------
 gss_svy <- as_survey(
   gss_2024,
+  # the cluster ids
   ids = vpsu,
+  # the strata
   strata = vstrat,
-  weights = wtssps
+  # the weights
+  weights = wtssps,
+  nest = TRUE
 )
 
 gss_svy
 
+## ----srs----------------------------------------------------------------------
+ca_api_2000_svy <- as_survey(
+  ca_api_2000,
+  weights = pw,
+  fpc = fpc # reduces SEs
+)
+
+ca_api_2000_svy
 
 ## ----replicate----------------------------------------------------------------
 pew_jewish_svy <- as_survey_replicate(
   pew_jewish_2020,
   weights = extweight,
   repweights = extweight1:extweight100,
-  type = "JK1"
+  type = "JK2"
 )
 
 pew_jewish_svy
-
-## ----srs----------------------------------------------------------------------
-set.seed(101)
-N <- 400 # total schools in district
-n <- 80 # schools sampled
-
-school_survey <- data.frame(
-  school_id = sample(seq_len(N), n),
-  avg_score = round(rnorm(n, mean = 72, sd = 11), 1),
-  pct_frpl = round(runif(n, 0.10, 0.85), 2), # % free/reduced price lunch
-  enrollment = round(runif(n, 180, 850)),
-  sw = N / n, # equal sampling weight = 400/80 = 5.0
-  fpc = N # population size for FPC
-)
-
-school_svy <- as_survey(
-  school_survey,
-  weights = sw, # each sampled school represents 5 schools in the population
-  fpc = fpc # reduces SEs: we sampled 20% of the population
-)
-
-school_svy
 
 ## ----calibrated---------------------------------------------------------------
 ns_wave1_svy <- as_survey_nonprob(ns_wave1, weights = weight)
@@ -72,15 +63,12 @@ nwtco_svy <- as_survey_twophase(
 nwtco_svy
 
 ## ----freqs-basic--------------------------------------------------------------
-
 get_freqs(ns_wave1_svy, consider_trump)
-
 
 ## ----freqs-multi--------------------------------------------------------------
 get_freqs(ns_wave1_svy, c(news_sources_facebook:news_sources_other))
 
-
-## -----------------------------------------------------------------------------
+## ----freqs-rename-------------------------------------------------------------
 ns_wave1_svy |>
   get_freqs(
     c(news_sources_facebook:news_sources_other),
@@ -88,34 +76,41 @@ ns_wave1_svy |>
     values_to = "choice"
   )
 
-
 ## ----means-basic--------------------------------------------------------------
-# Mean discrimination against blacks
-get_means(ns_wave1_svy, discrimination_blacks)
+# Average favorability towards Biden
+ns_wave1_svy |>
+  # remove those who said "Not sure" (coded as 999)
+  surveytidy::filter_out(cand_favorability_biden == 999) |>
+  get_means(cand_favorability_biden)
 
-## -----------------------------------------------------------------------------
+## ----totals-pew---------------------------------------------------------------
+pew_jewish_svy |>
+  # only include jews by religion and jews of no religion to match Pew's report
+  surveytidy::filter(jewishcat %in% c(1:2)) |>
+  get_totals()
 
-get_totals(ns_wave1_svy)
+## ----totals-ns----------------------------------------------------------------
+get_totals(gss_svy)
 
+## ----totals-x-----------------------------------------------------------------
+get_totals(ca_api_2000_svy, x = enroll)
 
-## -----------------------------------------------------------------------------
-
-get_totals(pew_jewish_svy)
-
-
-## -----------------------------------------------------------------------------
-get_totals(pew_jewish_svy, group = age4cat)
+## ----totals-group-------------------------------------------------------------
+pew_jewish_svy |>
+  # only include jews by religion and jews of no religion to match Pew's report
+  surveytidy::filter(jewishcat %in% c(1:2)) |>
+  get_totals(group = age4cat)
 
 ## ----corr-basic---------------------------------------------------------------
-ns_wave1_clean <- ns_wave1 |>
-  dplyr::filter(
-    !is.na(cand_favorability_trump),
-    !is.na(cand_favorability_biden),
-    cand_favorability_trump != 999,
-    cand_favorability_biden != 999
+ns_wave1_clean_svy <- ns_wave1_svy |>
+  surveytidy::drop_na(
+    cand_favorability_trump,
+    cand_favorability_biden
+  ) |>
+  surveytidy::filter_out(
+    cand_favorability_trump == 999,
+    cand_favorability_biden == 999
   )
-
-ns_wave1_clean_svy <- as_survey_nonprob(ns_wave1_clean, weights = weight)
 
 get_corr(
   ns_wave1_clean_svy,
@@ -124,34 +119,41 @@ get_corr(
 
 ## ----corr-multi---------------------------------------------------------------
 fav_vars <- c(
-  "cand_favorability_trump", "cand_favorability_biden",
-  "cand_favorability_harris", "cand_favorability_sanders",
-  "cand_favorability_warren", "cand_favorability_buttigieg",
+  "cand_favorability_trump",
+  "cand_favorability_biden",
+  "cand_favorability_harris",
+  "cand_favorability_sanders",
+  "cand_favorability_warren",
+  "cand_favorability_buttigieg",
   "cand_favorability_pence"
 )
 
-ns_wave1_multi <- ns_wave1 |>
-  dplyr::filter(
-    dplyr::if_all(dplyr::all_of(fav_vars), ~ !is.na(.x) & .x != 999)
+ns_wave1_multi <- ns_wave1_clean_svy |>
+  # remove NAs from all variables of interest
+  surveytidy::drop_na(tidyselect::all_of(fav_vars)) |>
+  # remove those who said "not sure" to any variable of interest
+  surveytidy::filter_out(
+    dplyr::if_any(
+      tidyselect::all_of(fav_vars),
+      \(x) x == 999
+    )
   )
 
-ns_wave1_multi_svy <- as_survey_nonprob(ns_wave1_multi, weights = weight)
-
 get_corr(
-  ns_wave1_multi_svy,
+  ns_wave1_multi,
   c(cand_favorability_trump:cand_favorability_pence)
 )
 
 ## ----corr-wide----------------------------------------------------------------
 get_corr(
-  ns_wave1_multi_svy,
+  ns_wave1_multi,
   c(cand_favorability_trump:cand_favorability_pence),
   format = "wide"
 )
 
 ## ----ratios-basic-------------------------------------------------------------
 get_ratios(
-  ns_wave1_clean_svy,
+  ns_wave1_multi,
   numerator = cand_favorability_trump,
   denominator = cand_favorability_biden
 )
@@ -160,11 +162,28 @@ get_ratios(
 # Quartiles and median of age (default probs = c(0.25, 0.5, 0.75))
 get_quantiles(ns_wave1_svy, age)
 
-## ----quantiles-median---------------------------------------------------------
-get_quantiles(ns_wave1_svy, age, probs = 0.5)
+## ----diffs-basic--------------------------------------------------------------
+ns_wave1_svy |>
+  surveytidy::filter_out(cand_favorability_biden == 999) |>
+  get_diffs(cand_favorability_biden, treats = pid3)
 
-## ----quantiles-deciles--------------------------------------------------------
-get_quantiles(ns_wave1_svy, age, probs = seq(0.1, 0.9, 0.1))
+## ----diffs-pct----------------------------------------------------------------
+ns_wave1_svy |>
+  surveytidy::filter_out(cand_favorability_biden == 999) |>
+  get_diffs(
+    cand_favorability_biden,
+    treats = pid3,
+    show_pct_change = TRUE
+  )
+
+## ----t-test-basic-------------------------------------------------------------
+get_t_test(gss_svy, hrs1, by = sex)
+
+## ----pairwise-basic-----------------------------------------------------------
+get_pairwise(ns_wave1_svy, age, by = pid3)
+
+## ----variance-basic-----------------------------------------------------------
+get_variance(ns_wave1_svy, age)
 
 ## ----group-means--------------------------------------------------------------
 get_freqs(ns_wave1_svy, consider_trump, group = pid3)
@@ -177,8 +196,19 @@ get_means(
   conf_level = 0.9
 )
 
-
 ## ----n-weighted---------------------------------------------------------------
 get_freqs(pew_jewish_svy, age4cat, n_weighted = TRUE)
 
+## ----glm-fit------------------------------------------------------------------
+fit <- gss_svy |>
+  # convert race to a factor so one variable is a factor
+  surveytidy::mutate(
+    race_f = surveytidy::make_factor(race)
+  ) |>
+  survey_glm(hrs1 ~ sex + degree + age + race_f)
+
+fit
+
+## ----glm-clean----------------------------------------------------------------
+clean(fit)
 

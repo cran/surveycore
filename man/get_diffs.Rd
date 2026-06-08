@@ -17,6 +17,8 @@ get_diffs(
   scale = c("ame", "link"),
   variance = "ci",
   conf_level = 0.95,
+  alpha = 0.05,
+  show_favorability = FALSE,
   min_cell_n = 30L,
   n_weighted = FALSE,
   decimals = NULL,
@@ -79,6 +81,18 @@ For Gaussian/identity models, both are identical. Case-sensitive.}
 \item{conf_level}{Numeric(1) in (0, 1). Confidence level. Default
 \code{0.95}.}
 
+\item{alpha}{Numeric(1) strictly between 0 and 1. Significance threshold
+used when \code{show_favorability = TRUE} to classify whether a difference
+is statistically significant. Uses strict \code{<} (p < alpha). Default
+\code{0.05}.}
+
+\item{show_favorability}{Logical. If \code{TRUE}, appends two logical columns
+to the result: \code{favorable} (the difference is statistically significant
+and in the direction indicated by \code{higher_is} metadata on \code{x}) and
+\code{backlash} (significant but in the opposite direction). Requires
+\code{higher_is} metadata set on \code{x} via \code{\link[=set_higher_is]{set_higher_is()}}; if not set,
+both columns are all \code{FALSE}. Default \code{FALSE}.}
+
 \item{min_cell_n}{Integer(1). Minimum unweighted cell size before
 \code{surveycore_warning_small_cell} fires. Default \code{30L}.}
 
@@ -121,8 +135,9 @@ A \code{survey_diffs} tibble (also inheriting \code{survey_result}).
 Columns (in order): group columns (when active), treatment variable,
 \code{estimate}, \code{pct_change} (optional), \code{mean} (optional), \code{n},
 \code{n_weighted} (optional), \code{se} (optional), \code{ci_low} (optional),
-\code{ci_high} (optional), \code{p_value}, \code{stars}. Use \code{\link[=meta]{meta()}} to access
-design type, family, reference level, and other metadata.
+\code{ci_high} (optional), \code{p_value}, \code{stars}, \code{favorable} (optional),
+\code{backlash} (optional). Use \code{\link[=meta]{meta()}} to access design type, family,
+reference level, and other metadata.
 }
 \description{
 Estimates treatment effects (differences from a reference group) via
@@ -134,9 +149,11 @@ Gaussian and non-Gaussian families, and optional subgroup analysis.
 
 \code{get_diffs()} uses two estimation paths:
 \itemize{
-\item \strong{Clean path} (bivariate Gaussian, no group): extracts coefficients
-directly from \code{clean()}. The intercept is the reference group mean;
-treatment coefficients are differences from reference.
+\item \strong{Clean path} (bivariate Gaussian with no covariates and no group, OR
+any family with \code{scale = "link"}): extracts coefficients directly from
+\code{clean()}. The intercept is the reference group mean; treatment
+coefficients are differences from reference. When \code{scale = "link"} and
+the family is non-Gaussian, \code{mean} and \code{pct_change} are suppressed.
 \item \strong{Marginaleffects path} (covariates, non-Gaussian with
 \code{scale = "ame"}, or group): uses \code{avg_slopes()} for estimates and
 \code{avg_predictions()} for means.
@@ -174,12 +191,11 @@ scale (e.g., log-odds for logistic regression).
 }
 }
 \examples{
-library(marginaleffects)
-
 # Create survey design with treatment groups
 set.seed(42)
 df <- data.frame(
-  id = 1:200, wt = runif(200, 0.5, 2),
+  id = 1:200,
+  wt = runif(200, 0.5, 2),
   dv = rnorm(200, 50, 10),
   arm = factor(sample(c("Control", "A", "B"), 200, TRUE))
 )
@@ -190,7 +206,6 @@ get_diffs(d, dv, arm)
 
 # With percentage change and p-value adjustment
 get_diffs(d, dv, arm, show_pct_change = TRUE, pval_adj = "BH")
-
 }
 \seealso{
 Other analysis: 
@@ -198,6 +213,7 @@ Other analysis:
 \code{\link{get_anova}()},
 \code{\link{get_corr}()},
 \code{\link{get_covariance}()},
+\code{\link{get_effective_n}()},
 \code{\link{get_freqs}()},
 \code{\link{get_means}()},
 \code{\link{get_pairwise}()},

@@ -20,7 +20,8 @@ etc. If empty, returns metadata for all variables. Use
 
 \item{fill}{Scalar or \code{NULL}. How to handle variables with no codes:
 \code{NULL} (default) omits them; \code{NA_character_} includes them as \code{NULL}
-entries in \code{"list"} format.}
+entries in \code{"list"} format. In \code{"data_frame"} format, variables with
+no codes are always excluded regardless of \code{fill}.}
 }
 \value{
 \itemize{
@@ -35,28 +36,36 @@ Returns missing value sentinel codes for one or more variables in a survey
 design object or data frame.
 }
 \examples{
-d <- as_survey(nhanes_2017, ids = sdmvpsu, weights = wtint2yr,
-               strata = sdmvstra, nest = TRUE)
+d <- as_survey(
+  nhanes_2017,
+  ids = sdmvpsu,
+  weights = wtint2yr,
+  strata = sdmvstra,
+  nest = TRUE
+)
 d <- set_missing_codes(d, ridageyr = c("Not applicable" = 999L))
 extract_missing_codes(d, ridageyr)
 extract_missing_codes(d, ridageyr, format = "data_frame")
-
 }
 \seealso{
 \code{\link[=set_missing_codes]{set_missing_codes()}} to set missing value codes
 
 Other metadata: 
 \code{\link{classify_question_type}()},
+\code{\link{extract_higher_is}()},
 \code{\link{extract_metadata}()},
 \code{\link{extract_question_preface}()},
+\code{\link{extract_reverse_coded}()},
 \code{\link{extract_sata}()},
 \code{\link{extract_universe}()},
 \code{\link{extract_val_labels}()},
 \code{\link{extract_var_label}()},
 \code{\link{extract_var_note}()},
 \code{\link{infer_question_prefaces}()},
+\code{\link{set_higher_is}()},
 \code{\link{set_missing_codes}()},
 \code{\link{set_question_preface}()},
+\code{\link{set_reverse_coded}()},
 \code{\link{set_sata}()},
 \code{\link{set_universe}()},
 \code{\link{set_val_labels}()},

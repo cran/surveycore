@@ -34,27 +34,35 @@ Returns question preface text for one or more variables in a survey design
 object or data frame.
 }
 \examples{
-d <- as_survey(gss_2024, ids = vpsu, weights = wtssps,
-               strata = vstrat, nest = TRUE)
+d <- as_survey(
+  gss_2024,
+  ids = vpsu,
+  weights = wtssps,
+  strata = vstrat,
+  nest = TRUE
+)
 d <- set_question_preface(d, happy = "Taken all together...")
 extract_question_preface(d, happy)
-
 }
 \seealso{
 \code{\link[=set_question_preface]{set_question_preface()}} to set a question preface
 
 Other metadata: 
 \code{\link{classify_question_type}()},
+\code{\link{extract_higher_is}()},
 \code{\link{extract_metadata}()},
 \code{\link{extract_missing_codes}()},
+\code{\link{extract_reverse_coded}()},
 \code{\link{extract_sata}()},
 \code{\link{extract_universe}()},
 \code{\link{extract_val_labels}()},
 \code{\link{extract_var_label}()},
 \code{\link{extract_var_note}()},
 \code{\link{infer_question_prefaces}()},
+\code{\link{set_higher_is}()},
 \code{\link{set_missing_codes}()},
 \code{\link{set_question_preface}()},
+\code{\link{set_reverse_coded}()},
 \code{\link{set_sata}()},
 \code{\link{set_universe}()},
 \code{\link{set_val_labels}()},

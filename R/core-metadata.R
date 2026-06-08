@@ -11,10 +11,16 @@
 #
 # Functions defined here:
 #   Extractors (getters):
-#     extract_var_label()        — single variable label
-#     extract_val_labels()       — single variable value labels
-#     extract_question_preface() — single variable question preface
-#     extract_var_note()         — single variable analyst note
+#     extract_var_label()        — variable labels
+#     extract_val_labels()       — value labels
+#     extract_question_preface() — question preface text
+#     extract_var_note()         — analyst notes
+#     extract_universe()         — universe (eligibility) descriptions
+#     extract_missing_codes()    — missing value sentinel codes
+#     extract_metadata()         — all metadata fields for one or more variables
+#     extract_sata()             — SATA (select-all-that-apply) flags
+#     extract_higher_is()        — direction-of-improvement attributes
+#     extract_reverse_coded()    — reverse-coded flags
 #   Unified setters (conventions 1/2/3, survey objects + data frames):
 #     set_var_label()            — set label for one or more variables
 #     set_val_labels()           — set value labels for one or more variables
@@ -23,6 +29,9 @@
 #     set_var_note()             — set note for one or more variables
 #     set_universe()             — set universe description for one or more vars
 #     set_missing_codes()        — set missing codes for one or more variables
+#     set_sata()                 — set SATA flag for one or more variables
+#     set_higher_is()            — set direction-of-improvement attribute
+#     set_reverse_coded()        — set reverse-coded flag
 #   Internal helpers:
 #     .validate_val_labels()     — check label completeness
 #     .extract_haven_metadata()  — read haven-style attrs from a data.frame
@@ -343,9 +352,8 @@
         ),
         "v" = paste0(
           "Create a survey object with {.fn as_survey}, ",
-          "{.fn as_survey_replicate},"
-        ),
-        " " = "or {.fn as_survey_twophase}."
+          "{.fn as_survey_replicate}, or {.fn as_survey_twophase}."
+        )
       ),
       class = "surveycore_error_not_survey",
       call = call
@@ -418,13 +426,17 @@
 #'   zero-row tibble.
 #'
 #' @examples
-#' d <- as_survey(nhanes_2017, ids = sdmvpsu, weights = wtint2yr,
-#'                strata = sdmvstra, nest = TRUE)
+#' d <- as_survey(
+#'   nhanes_2017,
+#'   ids = sdmvpsu,
+#'   weights = wtint2yr,
+#'   strata = sdmvstra,
+#'   nest = TRUE
+#' )
 #' extract_var_label(d)
 #' extract_var_label(d, riagendr, ridageyr)
 #' extract_var_label(d, format = "data_frame")
 #' extract_var_label(d, fill = NA_character_)
-#'
 #' @seealso [set_var_label()] to set a variable label
 #' @family metadata
 #' @export
@@ -476,7 +488,8 @@ extract_var_label <- function(x, ..., format = "named_vector", fill = NULL) {
 #'   `"data_frame"`. `"named_vector"` is not valid for this function.
 #' @param fill Scalar or `NULL`. How to handle variables with no labels:
 #'   `NULL` (default) omits them; `NA_character_` includes them as `NULL`
-#'   entries in `"list"` format.
+#'   entries in `"list"` format. In `"data_frame"` format, variables with
+#'   no labels are always excluded regardless of `fill`.
 #'
 #' @return
 #' - `"list"` (default): named list of named vectors. Empty: `list()`.
@@ -484,11 +497,15 @@ extract_var_label <- function(x, ..., format = "named_vector", fill = NULL) {
 #'   `value` (codes coerced to character). Empty: zero-row tibble.
 #'
 #' @examples
-#' d <- as_survey(nhanes_2017, ids = sdmvpsu, weights = wtint2yr,
-#'                strata = sdmvstra, nest = TRUE)
+#' d <- as_survey(
+#'   nhanes_2017,
+#'   ids = sdmvpsu,
+#'   weights = wtint2yr,
+#'   strata = sdmvstra,
+#'   nest = TRUE
+#' )
 #' extract_val_labels(d, riagendr)
 #' extract_val_labels(d, riagendr, format = "data_frame")
-#'
 #' @seealso [set_val_labels()] to set value labels
 #' @family metadata
 #' @export
@@ -546,11 +563,15 @@ extract_val_labels <- function(x, ..., format = "list", fill = NULL) {
 #'   zero-row tibble.
 #'
 #' @examples
-#' d <- as_survey(gss_2024, ids = vpsu, weights = wtssps,
-#'                strata = vstrat, nest = TRUE)
+#' d <- as_survey(
+#'   gss_2024,
+#'   ids = vpsu,
+#'   weights = wtssps,
+#'   strata = vstrat,
+#'   nest = TRUE
+#' )
 #' d <- set_question_preface(d, happy = "Taken all together...")
 #' extract_question_preface(d, happy)
-#'
 #' @seealso [set_question_preface()] to set a question preface
 #' @family metadata
 #' @export
@@ -615,11 +636,15 @@ extract_question_preface <- function(
 #'   zero-row tibble.
 #'
 #' @examples
-#' d <- as_survey(gss_2024, ids = vpsu, weights = wtssps,
-#'                strata = vstrat, nest = TRUE)
+#' d <- as_survey(
+#'   gss_2024,
+#'   ids = vpsu,
+#'   weights = wtssps,
+#'   strata = vstrat,
+#'   nest = TRUE
+#' )
 #' d <- set_var_note(d, age = "Top-coded at 89")
 #' extract_var_note(d, age)
-#'
 #' @seealso [set_var_note()] to set a note
 #' @family metadata
 #' @export
@@ -679,12 +704,16 @@ extract_var_note <- function(x, ..., format = "named_vector", fill = NULL) {
 #'   zero-row tibble.
 #'
 #' @examples
-#' d <- as_survey(nhanes_2017, ids = sdmvpsu, weights = wtint2yr,
-#'                strata = sdmvstra, nest = TRUE)
+#' d <- as_survey(
+#'   nhanes_2017,
+#'   ids = sdmvpsu,
+#'   weights = wtint2yr,
+#'   strata = sdmvstra,
+#'   nest = TRUE
+#' )
 #' d <- set_universe(d, ridageyr = "All participants 0+")
 #' extract_universe(d)
 #' extract_universe(d, ridageyr, format = "data_frame")
-#'
 #' @seealso [set_universe()] to set a universe description
 #' @family metadata
 #' @export
@@ -736,7 +765,8 @@ extract_universe <- function(x, ..., format = "named_vector", fill = NULL) {
 #'   `"data_frame"`. `"named_vector"` is not valid for this function.
 #' @param fill Scalar or `NULL`. How to handle variables with no codes:
 #'   `NULL` (default) omits them; `NA_character_` includes them as `NULL`
-#'   entries in `"list"` format.
+#'   entries in `"list"` format. In `"data_frame"` format, variables with
+#'   no codes are always excluded regardless of `fill`.
 #'
 #' @return
 #' - `"list"` (default): named list of atomic vectors. Empty: `list()`.
@@ -745,12 +775,16 @@ extract_universe <- function(x, ..., format = "named_vector", fill = NULL) {
 #'   zero-row tibble.
 #'
 #' @examples
-#' d <- as_survey(nhanes_2017, ids = sdmvpsu, weights = wtint2yr,
-#'                strata = sdmvstra, nest = TRUE)
+#' d <- as_survey(
+#'   nhanes_2017,
+#'   ids = sdmvpsu,
+#'   weights = wtint2yr,
+#'   strata = sdmvstra,
+#'   nest = TRUE
+#' )
 #' d <- set_missing_codes(d, ridageyr = c("Not applicable" = 999L))
 #' extract_missing_codes(d, ridageyr)
 #' extract_missing_codes(d, ridageyr, format = "data_frame")
-#'
 #' @seealso [set_missing_codes()] to set missing value codes
 #' @family metadata
 #' @export
@@ -842,12 +876,16 @@ extract_missing_codes <- function(x, ..., format = "list", fill = NULL) {
 #'   `universe`, `missing_codes`, `transformations`.
 #'
 #' @examples
-#' d <- as_survey(nhanes_2017, ids = sdmvpsu, weights = wtint2yr,
-#'                strata = sdmvstra, nest = TRUE)
+#' d <- as_survey(
+#'   nhanes_2017,
+#'   ids = sdmvpsu,
+#'   weights = wtint2yr,
+#'   strata = sdmvstra,
+#'   nest = TRUE
+#' )
 #' d <- set_universe(d, ridageyr = "All participants 0+")
 #' extract_metadata(d, ridageyr)
 #' extract_metadata(d, fill = "include")
-#'
 #' @family metadata
 #' @export
 extract_metadata <- function(x, ..., fill = NULL) {
@@ -990,14 +1028,21 @@ extract_metadata <- function(x, ..., fill = NULL) {
 #' @return The modified object, invisibly.
 #'
 #' @examples
-#' d <- as_survey(nhanes_2017, ids = sdmvpsu, weights = wtint2yr,
-#'                strata = sdmvstra, nest = TRUE)
+#' d <- as_survey(
+#'   nhanes_2017,
+#'   ids = sdmvpsu,
+#'   weights = wtint2yr,
+#'   strata = sdmvstra,
+#'   nest = TRUE
+#' )
 #' d <- set_var_label(d, indfmpir = "Income-to-poverty ratio")
 #'
 #' # Multiple variables
-#' d <- set_var_label(d, bpxsy1 = "Systolic BP (1st reading)",
-#'                       bpxdi1 = "Diastolic BP (1st reading)")
-#'
+#' d <- set_var_label(
+#'   d,
+#'   bpxsy1 = "Systolic BP (1st reading)",
+#'   bpxdi1 = "Diastolic BP (1st reading)"
+#' )
 #' @seealso [extract_var_label()] to retrieve a label
 #' @family metadata
 #' @export
@@ -1103,10 +1148,14 @@ set_var_label <- function(x, ..., variable = NULL, label = NULL) {
 #' @return The modified object, invisibly.
 #'
 #' @examples
-#' d <- as_survey(nhanes_2017, ids = sdmvpsu, weights = wtint2yr,
-#'                strata = sdmvstra, nest = TRUE)
+#' d <- as_survey(
+#'   nhanes_2017,
+#'   ids = sdmvpsu,
+#'   weights = wtint2yr,
+#'   strata = sdmvstra,
+#'   nest = TRUE
+#' )
 #' d <- set_val_labels(d, riagendr = c(Male = 1L, Female = 2L))
-#'
 #' @seealso [extract_val_labels()] to retrieve value labels
 #' @family metadata
 #' @export
@@ -1198,11 +1247,15 @@ set_val_labels <- function(x, ..., variable = NULL, labels = NULL) {
 #' @return The modified object, invisibly.
 #'
 #' @examples
-#' d <- as_survey(gss_2024, ids = vpsu, weights = wtssps,
-#'                strata = vstrat, nest = TRUE)
+#' d <- as_survey(
+#'   gss_2024,
+#'   ids = vpsu,
+#'   weights = wtssps,
+#'   strata = vstrat,
+#'   nest = TRUE
+#' )
 #' d <- set_question_preface(d, happy = "Taken all together...")
 #' extract_question_preface(d, happy)
-#'
 #' @seealso [extract_question_preface()] to retrieve a preface
 #' @family metadata
 #' @export
@@ -1266,11 +1319,15 @@ set_question_preface <- function(x, ..., variable = NULL, preface = NULL) {
 #' @return The modified object, invisibly.
 #'
 #' @examples
-#' d <- as_survey(gss_2024, ids = vpsu, weights = wtssps,
-#'                strata = vstrat, nest = TRUE)
+#' d <- as_survey(
+#'   gss_2024,
+#'   ids = vpsu,
+#'   weights = wtssps,
+#'   strata = vstrat,
+#'   nest = TRUE
+#' )
 #' d <- set_var_note(d, age = "Top-coded at 89")
 #' extract_var_note(d, age)
-#'
 #' @seealso [extract_var_note()] to retrieve a note
 #' @family metadata
 #' @export
@@ -1334,11 +1391,16 @@ set_var_note <- function(x, ..., variable = NULL, note = NULL) {
 #' @return The modified object, invisibly.
 #'
 #' @examples
-#' d <- as_survey(gss_2024, ids = vpsu, weights = wtssps,
-#'                strata = vstrat, nest = TRUE)
+#' d <- as_survey(
+#'   gss_2024,
+#'   ids = vpsu,
+#'   weights = wtssps,
+#'   strata = vstrat,
+#'   nest = TRUE
+#' )
 #' d <- set_universe(d, age = "All respondents 18+")
 #' extract_metadata(d, age)
-#'
+#' @seealso [extract_universe()] to retrieve universe descriptions
 #' @family metadata
 #' @export
 set_universe <- function(x, ..., variable = NULL, universe = NULL) {
@@ -1403,11 +1465,16 @@ set_universe <- function(x, ..., variable = NULL, universe = NULL) {
 #' @return The modified object, invisibly.
 #'
 #' @examples
-#' d <- as_survey(gss_2024, ids = vpsu, weights = wtssps,
-#'                strata = vstrat, nest = TRUE)
+#' d <- as_survey(
+#'   gss_2024,
+#'   ids = vpsu,
+#'   weights = wtssps,
+#'   strata = vstrat,
+#'   nest = TRUE
+#' )
 #' d <- set_missing_codes(d, happy = c(Refused = -1L, DK = -2L))
 #' extract_missing_codes(d, happy)
-#'
+#' @seealso [extract_missing_codes()] to retrieve missing value codes
 #' @family metadata
 #' @export
 set_missing_codes <- function(x, ..., variable = NULL, codes = NULL) {
@@ -1519,11 +1586,15 @@ set_missing_codes <- function(x, ..., variable = NULL, codes = NULL) {
 #' @return The modified object, invisibly.
 #'
 #' @examples
-#' d <- as_survey(nhanes_2017, ids = sdmvpsu, weights = wtint2yr,
-#'                strata = sdmvstra, nest = TRUE)
+#' d <- as_survey(
+#'   nhanes_2017,
+#'   ids = sdmvpsu,
+#'   weights = wtint2yr,
+#'   strata = sdmvstra,
+#'   nest = TRUE
+#' )
 #' d <- set_sata(d, riagendr, ridageyr)
 #' d <- set_sata(d, riagendr, sata = FALSE)
-#'
 #' @seealso [extract_sata()] to retrieve SATA flags
 #' @family metadata
 #' @export
@@ -1627,12 +1698,16 @@ set_sata <- function(x, ..., variable = NULL, sata = TRUE) {
 #'   (logical). Empty: zero-row tibble.
 #'
 #' @examples
-#' d <- as_survey(nhanes_2017, ids = sdmvpsu, weights = wtint2yr,
-#'                strata = sdmvstra, nest = TRUE)
+#' d <- as_survey(
+#'   nhanes_2017,
+#'   ids = sdmvpsu,
+#'   weights = wtint2yr,
+#'   strata = sdmvstra,
+#'   nest = TRUE
+#' )
 #' d <- set_sata(d, riagendr)
 #' extract_sata(d, riagendr)
 #' extract_sata(d, fill = NULL)
-#'
 #' @seealso [set_sata()] to set SATA flags
 #' @family metadata
 #' @export
@@ -1647,7 +1722,7 @@ extract_sata <- function(x, ..., format = "named_vector", fill = FALSE) {
           "{.arg fill} must be {.code FALSE} or {.code NULL}."
         )
       ),
-      class = "surveycore_error_sata_not_logical",
+      class = "surveycore_error_fill_not_logical",
       call = call
     )
   }
@@ -1692,6 +1767,447 @@ extract_sata <- function(x, ..., format = "named_vector", fill = FALSE) {
 }
 
 
+# ── set_higher_is() / extract_higher_is() ─────────────────────────────────────
+
+#' Set Direction-of-Improvement Attribute
+#'
+#' Records whether a higher value is better (`"better"`) or worse (`"worse"`)
+#' for one or more variables in a survey design object or data frame. This
+#' metadata is used by [get_diffs()] when `show_favorability = TRUE`.
+#'
+#' @param x A survey design object or `data.frame`.
+#' @param ... Named arguments where the name is the variable and the value is
+#'   the direction (`"better"` or `"worse"`). Supports Convention 1 (named
+#'   args: `bpxsy1 = "worse"`) and Convention 2 (named character vector:
+#'   `c(bpxsy1 = "worse", lbxtc = "better")`). Mutually exclusive with
+#'   `variable`.
+#' @param variable `character`. Variable name(s) — Convention 3 alternative
+#'   to `...`. Mutually exclusive with `...`.
+#' @param direction `character`. Direction value(s) for Convention 3. Must be
+#'   `"better"`, `"worse"`, or `NULL` (to remove the attribute). Same length
+#'   as `variable`, or `NULL` to remove.
+#'
+#' @return The modified object, invisibly.
+#'
+#' @examples
+#' d <- as_survey(
+#'   nhanes_2017,
+#'   ids = sdmvpsu,
+#'   weights = wtint2yr,
+#'   strata = sdmvstra,
+#'   nest = TRUE
+#' )
+#' d <- set_higher_is(d, bpxsy1 = "worse")
+#' extract_higher_is(d, bpxsy1)
+#' @seealso [extract_higher_is()] to retrieve direction attributes
+#' @family metadata
+#' @export
+set_higher_is <- function(x, ..., variable = NULL, direction = NULL) {
+  call <- rlang::caller_env()
+  .check_is_survey_or_df(x, call = call)
+
+  dots <- rlang::list2(...)
+  dots_used <- length(dots) > 0L
+  var_used <- !is.null(variable)
+
+  if (dots_used && var_used) {
+    cli::cli_abort(
+      c(
+        "x" = paste0(
+          "Provide variable names via {.arg ...} or via ",
+          "{.arg variable}, not both."
+        )
+      ),
+      class = "surveycore_error_higher_is_ambiguous_input",
+      call = call
+    )
+  }
+
+  if (!dots_used && !var_used) {
+    cli::cli_abort(
+      c("x" = "{.fn set_higher_is} requires at least one variable name."),
+      class = "surveycore_error_higher_is_no_vars",
+      call = call
+    )
+  }
+
+  # Convention 3 pre-check: scalar direction validation before parse
+  if (
+    var_used &&
+      length(direction) == 1L &&
+      !is.null(direction) &&
+      !direction %in% c("better", "worse")
+  ) {
+    cli::cli_abort(
+      c(
+        "x" = paste0(
+          "{.arg direction} must be {.val \"better\"} or {.val \"worse\"} ",
+          "(or {.code NULL} to remove). Got {.val {direction}}."
+        )
+      ),
+      class = "surveycore_error_direction_invalid",
+      call = call
+    )
+  }
+
+  pairs <- .parse_setter_input(
+    dots = dots,
+    variable = variable,
+    content = direction,
+    content_arg_name = "direction",
+    content_type = "scalar",
+    fn_name = "set_higher_is",
+    call = call
+  )
+
+  all_cols <- .get_data_cols(x)
+
+  for (v in names(pairs)) {
+    if (!v %in% all_cols) {
+      cli::cli_warn(
+        c(
+          "!" = paste0(
+            "1 variable not found in {.arg x} and was skipped: {.field {v}}."
+          )
+        ),
+        class = "surveycore_warning_var_not_found",
+        call = call
+      )
+      next
+    }
+    val <- pairs[[v]]
+    if (!is.null(val) && !val %in% c("better", "worse")) {
+      cli::cli_abort(
+        c(
+          "x" = paste0(
+            "{.arg direction} must be {.val \"better\"} or {.val \"worse\"} ",
+            "(or {.code NULL} to remove). Got {.val {val}}."
+          )
+        ),
+        class = "surveycore_error_direction_invalid",
+        call = call
+      )
+    }
+    if (S7::S7_inherits(x, survey_base)) {
+      x@metadata@higher_is[[v]] <- val
+    } else {
+      attr(x[[v]], "higher_is") <- val
+    }
+  }
+
+  invisible(x)
+}
+
+
+#' Extract Direction-of-Improvement Attributes
+#'
+#' Returns the direction-of-improvement (`"better"` or `"worse"`) for one or
+#' more variables in a survey design object or data frame. Variables with no
+#' direction set return `NA_character_`.
+#'
+#' @param x A survey design object or `data.frame`.
+#' @param ... <[`tidy-select`][tidyselect::language]> Variables to query.
+#'   If empty, returns direction for all columns of `x`. Mutually exclusive
+#'   with `variable`.
+#' @param variable `character`. Variable name(s) — alternative to `...`.
+#'   Mutually exclusive with `...`.
+#'
+#' @return A named character vector. Unset variables return `NA_character_`.
+#'   Returns `character(0)` (named, zero-length) when all specified variables
+#'   are missing from `x`.
+#'
+#' @examples
+#' d <- as_survey(
+#'   nhanes_2017,
+#'   ids = sdmvpsu,
+#'   weights = wtint2yr,
+#'   strata = sdmvstra,
+#'   nest = TRUE
+#' )
+#' d <- set_higher_is(d, bpxsy1 = "worse")
+#' extract_higher_is(d, bpxsy1)
+#' extract_higher_is(d)
+#' @seealso [set_higher_is()] to set direction attributes
+#' @family metadata
+#' @export
+extract_higher_is <- function(x, ..., variable = NULL) {
+  call <- rlang::caller_env()
+  .check_is_survey_or_df(x, call = call)
+
+  dots_used <- ...length() > 0L
+  var_used <- !is.null(variable)
+
+  if (dots_used && var_used) {
+    cli::cli_abort(
+      c(
+        "x" = paste0(
+          "Provide variable names via {.arg ...} or via ",
+          "{.arg variable}, not both."
+        )
+      ),
+      class = "surveycore_error_higher_is_ambiguous_input",
+      call = call
+    )
+  }
+
+  all_cols <- .get_data_cols(x)
+
+  if (dots_used) {
+    var_names <- names(tidyselect::eval_select(
+      rlang::expr(c(...)),
+      data = .get_data_for_select(x)
+    ))
+  } else if (var_used) {
+    missing <- setdiff(variable, all_cols)
+    if (length(missing) > 0L) {
+      cli::cli_warn(
+        c(
+          "!" = paste0(
+            "{length(missing)} variable{?s} not found in {.arg x}",
+            " and {?was/were} skipped: {.field {missing}}."
+          )
+        ),
+        class = "surveycore_warning_var_not_found",
+        call = call
+      )
+    }
+    var_names <- intersect(variable, all_cols)
+  } else {
+    var_names <- all_cols
+  }
+
+  out <- vapply(
+    var_names,
+    function(v) {
+      if (S7::S7_inherits(x, survey_base)) {
+        x@metadata@higher_is[[v]] %||% NA_character_
+      } else {
+        attr(x[[v]], "higher_is", exact = TRUE) %||% NA_character_
+      }
+    },
+    character(1L)
+  )
+
+  if (length(out) == 0L) {
+    out <- unname(out)
+  }
+  out
+}
+
+
+# ── set_reverse_coded() / extract_reverse_coded() ─────────────────────────────
+
+#' Set Reverse-Coded Flag
+#'
+#' Marks one or more variables as reverse-coded in a survey design object or
+#' data frame. Uses the same two-convention pattern as [set_sata()].
+#'
+#' **Convention A (tidy-select `...`)** — recommended:
+#' ```r
+#' design |> set_reverse_coded(anxiety, worry)
+#' ```
+#'
+#' **Convention B (`variable` = character vector)** — programmatic:
+#' ```r
+#' vars <- c("anxiety", "worry")
+#' design |> set_reverse_coded(variable = vars)
+#' ```
+#'
+#' Setting `reverse_coded = FALSE` removes the flag.
+#'
+#' @param x A survey design object or `data.frame`.
+#' @param ... <[`tidy-select`][tidyselect::language]> Variables to mark.
+#'   Cannot be combined with `variable`.
+#' @param variable `character`. Alternative programmatic interface: character
+#'   vector of variable names. Cannot be combined with `...`.
+#' @param reverse_coded `logical(1)`. `TRUE` (default) marks variables as
+#'   reverse-coded; `FALSE` removes the flag. `NA` is not accepted.
+#'
+#' @return The modified object, invisibly.
+#'
+#' @examples
+#' d <- as_survey(
+#'   nhanes_2017,
+#'   ids = sdmvpsu,
+#'   weights = wtint2yr,
+#'   strata = sdmvstra,
+#'   nest = TRUE
+#' )
+#' d <- set_reverse_coded(d, bpxsy1, ridageyr)
+#' d <- set_reverse_coded(d, bpxsy1, reverse_coded = FALSE)
+#' @seealso [extract_reverse_coded()] to retrieve reverse-coded flags
+#' @family metadata
+#' @export
+set_reverse_coded <- function(x, ..., variable = NULL, reverse_coded = TRUE) {
+  call <- rlang::caller_env()
+  .check_is_survey_or_df(x, call = call)
+
+  if (
+    !is.logical(reverse_coded) ||
+      length(reverse_coded) != 1L ||
+      is.na(reverse_coded)
+  ) {
+    cli::cli_abort(
+      c("x" = "{.arg reverse_coded} must be {.code TRUE} or {.code FALSE}."),
+      class = "surveycore_error_reverse_coded_not_logical",
+      call = call
+    )
+  }
+
+  dots_used <- ...length() > 0L
+  var_used <- !is.null(variable)
+
+  if (dots_used && var_used) {
+    cli::cli_abort(
+      c(
+        "x" = paste0(
+          "Provide variable names via {.arg ...} or via ",
+          "{.arg variable}, not both."
+        )
+      ),
+      class = "surveycore_error_reverse_coded_ambiguous_input",
+      call = call
+    )
+  }
+
+  if (!dots_used && (!var_used || length(variable) == 0L)) {
+    cli::cli_abort(
+      c("x" = "{.fn set_reverse_coded} requires at least one variable name."),
+      class = "surveycore_error_reverse_coded_no_vars",
+      call = call
+    )
+  }
+
+  all_cols <- .get_data_cols(x)
+
+  if (dots_used) {
+    var_names <- names(tidyselect::eval_select(
+      rlang::expr(c(...)),
+      data = .get_data_for_select(x)
+    ))
+  } else {
+    missing <- setdiff(variable, all_cols)
+    if (length(missing) > 0L) {
+      cli::cli_warn(
+        c(
+          "!" = paste0(
+            "{length(missing)} variable{?s} not found in {.arg x}",
+            " and {?was/were} skipped: {.field {missing}}."
+          )
+        ),
+        class = "surveycore_warning_var_not_found",
+        call = call
+      )
+    }
+    var_names <- intersect(variable, all_cols)
+  }
+
+  for (v in var_names) {
+    if (S7::S7_inherits(x, survey_base)) {
+      x@metadata@reverse_coded[[v]] <- if (isTRUE(reverse_coded)) TRUE else NULL
+    } else {
+      attr(x[[v]], "reverse_coded") <- if (isTRUE(reverse_coded)) TRUE else NULL
+    }
+  }
+
+  invisible(x)
+}
+
+
+#' Extract Reverse-Coded Flags
+#'
+#' Returns the reverse-coded status for one or more variables in a survey
+#' design object or data frame.
+#'
+#' @param x A survey design object or `data.frame`.
+#' @param ... <[`tidy-select`][tidyselect::language]> Variables to query.
+#'   If empty, returns reverse-coded status for all columns of `x`.
+#'   Cannot be combined with `variable`.
+#' @param variable `character`. Alternative programmatic interface: character
+#'   vector of variable names. Cannot be combined with `...`.
+#'
+#' @return A named logical vector. Variables not marked as reverse-coded return
+#'   `FALSE`. When all specified variables are missing, returns `logical(0)`.
+#'
+#' @examples
+#' d <- as_survey(
+#'   nhanes_2017,
+#'   ids = sdmvpsu,
+#'   weights = wtint2yr,
+#'   strata = sdmvstra,
+#'   nest = TRUE
+#' )
+#' d <- set_reverse_coded(d, bpxsy1)
+#' extract_reverse_coded(d, bpxsy1)
+#' extract_reverse_coded(d)
+#' @seealso [set_reverse_coded()] to set reverse-coded flags
+#' @family metadata
+#' @export
+extract_reverse_coded <- function(x, ..., variable = NULL) {
+  call <- rlang::caller_env()
+  .check_is_survey_or_df(x, call = call)
+
+  dots_used <- ...length() > 0L
+  var_used <- !is.null(variable)
+
+  if (dots_used && var_used) {
+    cli::cli_abort(
+      c(
+        "x" = paste0(
+          "Provide variable names via {.arg ...} or via ",
+          "{.arg variable}, not both."
+        )
+      ),
+      class = "surveycore_error_reverse_coded_ambiguous_input",
+      call = call
+    )
+  }
+
+  all_cols <- .get_data_cols(x)
+
+  if (dots_used) {
+    var_names <- names(tidyselect::eval_select(
+      rlang::expr(c(...)),
+      data = .get_data_for_select(x)
+    ))
+  } else if (var_used) {
+    missing <- setdiff(variable, all_cols)
+    if (length(missing) > 0L) {
+      cli::cli_warn(
+        c(
+          "!" = paste0(
+            "{length(missing)} variable{?s} not found in {.arg x}",
+            " and {?was/were} skipped: {.field {missing}}."
+          )
+        ),
+        class = "surveycore_warning_var_not_found",
+        call = call
+      )
+    }
+    var_names <- intersect(variable, all_cols)
+  } else {
+    var_names <- all_cols
+  }
+
+  out <- vapply(
+    var_names,
+    function(v) {
+      if (S7::S7_inherits(x, survey_base)) {
+        isTRUE(x@metadata@reverse_coded[[v]])
+      } else {
+        isTRUE(attr(x[[v]], "reverse_coded", exact = TRUE))
+      }
+    },
+    logical(1L)
+  )
+
+  if (length(out) == 0L) {
+    out <- unname(out)
+  }
+  out
+}
+
+
 # ── classify_question_type() — variable type classifier ──────────────────────
 
 #' Classify Variable Question Types
@@ -1729,13 +2245,20 @@ extract_sata <- function(x, ..., format = "named_vector", fill = FALSE) {
 #'   share a group
 #'
 #' @examples
-#' d <- as_survey(nhanes_2017, ids = sdmvpsu, weights = wtint2yr,
-#'                strata = sdmvstra, nest = TRUE)
-#' d <- set_question_preface(d, riagendr = "Demographics",
-#'                              ridageyr = "Demographics")
+#' d <- as_survey(
+#'   nhanes_2017,
+#'   ids = sdmvpsu,
+#'   weights = wtint2yr,
+#'   strata = sdmvstra,
+#'   nest = TRUE
+#' )
+#' d <- set_question_preface(
+#'   d,
+#'   riagendr = "Demographics",
+#'   ridageyr = "Demographics"
+#' )
 #' d <- set_sata(d, riagendr, ridageyr)
 #' classify_question_type(d, riagendr, ridageyr, bpxsy1)
-#'
 #' @seealso [set_sata()], [extract_sata()], [set_question_preface()]
 #' @family metadata
 #' @export
