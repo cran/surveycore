@@ -411,7 +411,11 @@ Weighted Sample Size</a></li>
 (<code>.meta</code>)</a></li>
 </ul></li>
 <li><a href="#notable-differences" id="toc-notable-differences">5.
-Notable Differences</a></li>
+Notable Differences</a>
+<ul>
+<li><a href="#converting-a-design-to-a-survey-object" id="toc-converting-a-design-to-a-survey-object">5.1 Converting a Design
+to a <code>survey</code> Object</a></li>
+</ul></li>
 <li><a href="#function-reference-table" id="toc-function-reference-table">6. Function Reference Table</a></li>
 <li><a href="#learning-more" id="toc-learning-more">7. Learning
 More</a></li>
@@ -645,7 +649,7 @@ replicates</strong></p>
 <span id="cb34-8"><a href="#cb34-8" tabindex="-1"></a>acs_sv</span></code></pre></div>
 <pre><code>#&gt; Call: svrepdesign.default(data = acs_pums_wy, weights = ~pwgtp, repweights = &quot;pwgtp[0-9]+&quot;, 
 #&gt;     type = &quot;successive-difference&quot;, combined.weights = TRUE)
-#&gt; with 80 replicates.</code></pre>
+#&gt; Successive difference with 80 replicates.</code></pre>
 <div class="sourceCode" id="cb36"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" tabindex="-1"></a>acs_srvyr <span class="ot">&lt;-</span> acs_pums_wy <span class="sc">|&gt;</span></span>
 <span id="cb36-2"><a href="#cb36-2" tabindex="-1"></a>  <span class="fu">as_survey_rep</span>(</span>
 <span id="cb36-3"><a href="#cb36-3" tabindex="-1"></a>    <span class="at">weights          =</span> pwgtp,</span>
@@ -655,7 +659,7 @@ replicates</strong></p>
 <span id="cb36-7"><a href="#cb36-7" tabindex="-1"></a>  )</span>
 <span id="cb36-8"><a href="#cb36-8" tabindex="-1"></a>acs_srvyr</span></code></pre></div>
 <pre><code>#&gt; Call: Called via srvyr
-#&gt; with 80 replicates.
+#&gt; Successive difference with 80 replicates.
 #&gt; Sampling variables:
 #&gt;   - repweights: `pwgtp1 + pwgtp2 + pwgtp3 + pwgtp4 + pwgtp5 + pwgtp6 + pwgtp7 +
 #&gt;     pwgtp8 + pwgtp9 + pwgtp10 + pwgtp11 + pwgtp12 + pwgtp13 + pwgtp14 + pwgtp15
@@ -1000,7 +1004,7 @@ estimated N</p>
 <pre><code>#&gt; # A tibble: 1 × 2
 #&gt;   n_pop n_pop_se
 #&gt;   &lt;dbl&gt;    &lt;dbl&gt;
-#&gt; 1 6422.     117.</code></pre>
+#&gt; 1  6422     117.</code></pre>
 <div class="sourceCode" id="cb83"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb83-1"><a href="#cb83-1" tabindex="-1"></a>ns_srvyr <span class="sc">|&gt;</span> <span class="fu">summarise</span>(<span class="at">age_total =</span> <span class="fu">survey_total</span>(age, <span class="at">na.rm =</span> <span class="cn">TRUE</span>))</span></code></pre></div>
 <pre><code>#&gt; # A tibble: 1 × 2
 #&gt;   age_total age_total_se
@@ -1014,7 +1018,7 @@ estimated N</p>
 <pre><code>#&gt; # A tibble: 1 × 3
 #&gt;   total ci_low ci_high
 #&gt;   &lt;dbl&gt;  &lt;dbl&gt;   &lt;dbl&gt;
-#&gt; 1 6422.  6192.   6652.</code></pre>
+#&gt; 1  6422  6192.   6652.</code></pre>
 <div class="sourceCode" id="cb88"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb88-1"><a href="#cb88-1" tabindex="-1"></a><span class="fu">get_totals</span>(ns_sc, age)      <span class="co"># total of a continuous variable</span></span></code></pre></div>
 <pre><code>#&gt; Warning: ! &lt;survey_nonprob&gt; object has no bootstrap replicate weights. Standard errors
 #&gt;   use an SRS approximation that underestimates calibration uncertainty.
@@ -1163,8 +1167,8 @@ each type.</p>
 <pre><code>#&gt;             age
 #&gt; age 0.008388587</code></pre>
 <div class="sourceCode" id="cb118"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb118-1"><a href="#cb118-1" tabindex="-1"></a><span class="fu">svymean</span>(<span class="sc">~</span>age, ns_sv, <span class="at">deff =</span> <span class="cn">TRUE</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="co"># DEFF — different return structure</span></span></code></pre></div>
-<pre><code>#&gt;         mean       SE       DEff
-#&gt; age 47.15593  0.39557 1.7637e+15</code></pre>
+<pre><code>#&gt;         mean       SE DEff
+#&gt; age 47.15593  0.39557  Inf</code></pre>
 <p><strong>srvyr</strong> — one call per type; the variable is estimated
 multiple times</p>
 <div class="sourceCode" id="cb120"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb120-1"><a href="#cb120-1" tabindex="-1"></a>ns_srvyr <span class="sc">|&gt;</span></span>
@@ -1633,12 +1637,18 @@ suffix columns</td>
 <td><code>as_survey_nonprob()</code></td>
 </tr>
 <tr class="odd">
+<td><strong>Conversion to <code>survey</code></strong></td>
+<td>Is <code>survey</code></td>
+<td><code>as_survey(svydesign(...))</code></td>
+<td><code>as_svydesign()</code> and <code>from_svydesign()</code></td>
+</tr>
+<tr class="even">
 <td><strong>Manipulation</strong></td>
 <td>Pre/post construction</td>
 <td>Bundled via pipe</td>
 <td><code>surveytidy</code> (companion package)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><strong>Runtime <code>survey</code> dep.</strong></td>
 <td>Is <code>survey</code></td>
 <td>Wraps <code>survey</code></td>
@@ -1646,7 +1656,41 @@ suffix columns</td>
 </tr>
 </tbody>
 </table>
+<div id="converting-a-design-to-a-survey-object" class="section level3">
+<h3>5.1 Converting a Design to a <code>survey</code> Object</h3>
+<p><code>as_svydesign()</code> converts a surveycore design to the
+matching <code>survey</code> design object. <code>as_tbl_svy()</code>
+does the same and then wraps the result as an <code>srvyr</code>
+<code>tbl_svy</code>. Use either one to reach a <code>survey</code>
+function that surveycore does not provide. <code>from_svydesign()</code>
+and <code>from_tbl_svy()</code> convert back.</p>
+<div class="sourceCode" id="cb158"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb158-1"><a href="#cb158-1" tabindex="-1"></a>strat_conv <span class="ot">&lt;-</span> surveycore<span class="sc">::</span><span class="fu">as_svydesign</span>(strat_sc)</span>
+<span id="cb158-2"><a href="#cb158-2" tabindex="-1"></a><span class="fu">class</span>(strat_conv)</span></code></pre></div>
+<pre><code>#&gt; [1] &quot;survey.design2&quot; &quot;survey.design&quot;</code></pre>
+<div class="sourceCode" id="cb160"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb160-1"><a href="#cb160-1" tabindex="-1"></a><span class="fu">svymean</span>(<span class="sc">~</span>api00, strat_conv)</span></code></pre></div>
+<pre><code>#&gt;         mean     SE
+#&gt; api00 662.29 9.4089</code></pre>
+<p>All four surveycore design classes convert. A
+<code>survey_nonprob</code> design converts on the shape of its weights,
+and <code>?as_svydesign</code> states what that costs. One difference is
+worth reading here, because the rule that produces it lives in the
+<code>survey</code> package’s own source.</p>
+<p><strong>Degrees of freedom differ on a non-probability
+design.</strong> surveycore reports <code>Inf</code> for a
+<code>survey_nonprob</code> design. <code>survey</code> computes a
+finite number from the converted object, by one of two counting rules.
+<code>survey::degf</code> for a <code>svydesign</code> object counts
+distinct clusters minus distinct strata among the rows whose sampling
+weight is not zero. So a 40-row non-probability design converts to 39,
+and the same design with one zero-weight row converts to 38.
+<code>survey::degf</code> for a <code>svrepdesign</code> object computes
+<code>qr(weights(design, &quot;analysis&quot;), tol = 1e-5)$rank - 1</code>. So 8
+independent replicate columns give 7, and 8 columns with one an exact
+duplicate give 6. The difference reaches an answer only when you ask for
+it: a default <code>confint()</code> call uses <code>df = Inf</code> on
+both sides.</p>
 <hr />
+</div>
 </div>
 <div id="function-reference-table" class="section level2">
 <h2>6. Function Reference Table</h2>

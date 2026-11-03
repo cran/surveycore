@@ -609,8 +609,14 @@ get_covariance <- function(
     "survey_covariance",
     design,
     meta_args,
-    COVARIANCE_META_KEYS
+    COVARIANCE_META_KEYS,
+    estimate_cols = c("covariance"),
+    statistic = "covariance"
   )
+
+  # The .survey_result df is left at its Inf default (from
+  # .make_result_tibble()), the same df the ci_low/ci_high columns use, so
+  # confint() returns the same interval.
 
   # ── Step 20: Convert var1/var2 to factors (supply order) ────────────────────
   uniq_display <- unique(display_names)

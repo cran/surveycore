@@ -258,3 +258,8 @@ attr(result, ".meta")$x$discrimination_blacks$variable_label
 # Value labels for the grouping variable
 attr(result, ".meta")$group$pid3$value_labels
 
+## ----bridge-convert, eval=has_survey------------------------------------------
+strat_conv <- surveycore::as_svydesign(strat_sc)
+class(strat_conv)
+svymean(~api00, strat_conv)
+

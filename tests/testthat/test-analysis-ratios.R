@@ -1349,7 +1349,14 @@ test_that("get_ratios() empty domain for twophase returns NA", {
     design = "twophase",
     seed = 903
   )
-  phase1 <- as_survey(d, ids = psu, weights = wt, strata = strata, nest = TRUE)
+  phase1 <- as_survey(
+    d,
+    ids = psu,
+    weights = wt,
+    strata = strata,
+    fpc = fpc,
+    nest = TRUE
+  )
   sc <- as_survey_twophase(
     phase1,
     subset = subset,
@@ -1405,4 +1412,48 @@ test_that("get_ratios() replicate single-row domain hits se_srs=0 path in .repli
   sc@data[[surveycore::SURVEYCORE_DOMAIN_COL]] <- seq_len(80L) == 1L
   result <- suppressWarnings(get_ratios(sc, numerator = y1, denominator = y2))
   expect_true(is.finite(result$ratio[[1L]]) || is.na(result$ratio[[1L]]))
+})
+
+# ── .survey_result attribute tests ────────────────────────────────────────────
+
+test_that("get_ratios() attaches .survey_result with estimate_cols = c('ratio')", {
+  df <- make_survey_data(n = 200, seed = 1)
+  d <- as_survey(df, ids = psu, weights = wt, strata = strata)
+  result <- get_ratios(d, numerator = y1, denominator = y2)
+  sr <- attr(result, ".survey_result")
+  expect_false(is.null(sr))
+  expect_identical(sr$estimate_cols, c("ratio"))
+})
+
+test_that("get_ratios() attaches .survey_result with statistic = 'ratio'", {
+  df <- make_survey_data(n = 200, seed = 2)
+  d <- as_survey(df, ids = psu, weights = wt, strata = strata)
+  result <- get_ratios(d, numerator = y1, denominator = y2)
+  sr <- attr(result, ".survey_result")
+  expect_identical(sr$statistic, "ratio")
+})
+
+test_that("get_ratios() does not warn about calibration df on a calibrated Taylor design", {
+  # Calibration rank (40) exceeds the SRS design df (39). get_ratios() uses
+  # normal-approximation CIs, so the zero-df warning must not fire.
+  set.seed(55L)
+  n <- 40L
+  df <- data.frame(y = rnorm(n), x = runif(n, 1, 2), wt = rep(1, n))
+  d <- as_survey(df, weights = wt)
+  cd_high <- as_caldata(df$wt, rep(1.001, n), diag(n))
+  d@calibration <- list(cd_high)
+
+  expect_no_warning(
+    get_ratios(d, y, x, variance = "se"),
+    class = "surveycore_warning_zero_df_after_calibration"
+  )
+})
+
+test_that("get_ratios() .survey_result$df is Inf for non-calibrated Taylor design", {
+  df <- make_survey_data(n = 200, seed = 3)
+  d <- as_survey(df, ids = psu, weights = wt, strata = strata)
+  result <- get_ratios(d, numerator = y1, denominator = y2)
+  sr <- attr(result, ".survey_result")
+  # Inf is the df behind the ci_low/ci_high columns (issue #271).
+  expect_identical(sr$df, rep(Inf, nrow(result)))
 })

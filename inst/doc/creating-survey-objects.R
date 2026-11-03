@@ -161,3 +161,64 @@ svy_np_boot <- as_survey_nonprob(
 )
 svy_np_boot
 
+## ----dm-dataraw---------------------------------------------------------------
+aaa <- data.frame(
+  psu = rep(1:10, each = 20),
+  stratum = rep(1:5, each = 40),
+  wt = rep(c(0.8, 1.2), 100),
+  approve = rep(c(1, 0), 100)
+)
+
+aaa <- set_dataset_metadata(
+  aaa,
+  survey_name = "Antisemitic Attitudes in America 2026",
+  data_name = "AAA Ipsos (February-March 2026)",
+  vendor = "Ipsos KnowledgePanel Omnibus",
+  field_start = as.Date("2026-02-10"),
+  field_end = as.Date("2026-03-04"),
+  field_period = "February-March 2026"
+)
+
+extract_dataset_metadata(aaa, format = "data_frame")
+
+## ----dm-promote---------------------------------------------------------------
+svy_aaa <- as_survey(aaa, ids = psu, weights = wt, strata = stratum)
+
+print(svy_aaa, metadata_info = TRUE, n = 3)
+
+## ----dm-on-design-------------------------------------------------------------
+svy_aaa <- set_vendor(svy_aaa, "Ipsos KnowledgePanel Omnibus")
+svy_aaa <- set_field_dates(
+  svy_aaa,
+  field_start = as.Date("2026-02-10"),
+  field_end = as.Date("2026-03-04")
+)
+
+extract_field_dates(svy_aaa)
+
+## ----dm-two-names-------------------------------------------------------------
+extract_survey_name(svy_aaa)
+extract_data_name(svy_aaa)
+
+## ----dm-persistence-----------------------------------------------------------
+extract_vendor(aaa[1:5, ])
+extract_vendor(aaa[, c("psu", "wt")])
+
+## ----dm-resurrection----------------------------------------------------------
+svy_cint <- set_vendor(svy_aaa, "Cint")
+
+# The design reports the new value.
+extract_vendor(svy_cint)
+
+# The data frame inside it still carries the original.
+extract_vendor(survey_data(svy_cint))
+
+## ----dm-carveout--------------------------------------------------------------
+svy_aaa <- set_var_label(svy_aaa, approve = "Approves of current policy")
+
+# Variable names only — no dataset-level keys.
+names(extract_metadata(svy_aaa))
+
+# The dataset-level keys live here.
+names(extract_dataset_metadata(svy_aaa))
+

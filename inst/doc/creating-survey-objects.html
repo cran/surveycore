@@ -439,7 +439,20 @@ evaluation classrooms</a></li>
 <li><a href="#general-decision-rule" id="toc-general-decision-rule">7.2
 General decision rule</a></li>
 </ul></li>
-<li><a href="#sec-reference" id="toc-sec-reference">8. Reference: Common
+<li><a href="#sec-dataset-metadata" id="toc-sec-dataset-metadata">8.
+Dataset-level metadata</a>
+<ul>
+<li><a href="#the-data-raw-workflow" id="toc-the-data-raw-workflow">8.1
+The <code>data-raw/</code> workflow</a></li>
+<li><a href="#survey_name-and-data_name-are-independent" id="toc-survey_name-and-data_name-are-independent">8.2
+<code>survey_name</code> and <code>data_name</code> are
+independent</a></li>
+<li><a href="#attribute-persistence-set-the-metadata-last" id="toc-attribute-persistence-set-the-metadata-last">8.3 Attribute
+persistence: set the metadata last</a></li>
+<li><a href="#extract_metadata-reports-variables-only" id="toc-extract_metadata-reports-variables-only">8.4
+<code>extract_metadata()</code> reports variables only</a></li>
+</ul></li>
+<li><a href="#sec-reference" id="toc-sec-reference">9. Reference: Common
 Codebook Variables</a></li>
 <li><a href="#references" id="toc-references">References</a></li>
 </ul>
@@ -1036,9 +1049,11 @@ technical documentation.</p>
 </tr>
 </tbody>
 </table>
-<p>The Fay epsilon parameter (<code>fay_rho</code>) controls how much
-each replicate weight differs from the full-sample weight. Its value is
-specified in the survey’s technical documentation <span class="citation">(<a href="#ref-fay1989">Fay 1989</a>; <a href="#ref-judkins1990">Judkins 1990</a>)</span>.</p>
+<p>The Fay shrinkage factor (<code>rho</code>) controls how much each
+replicate weight differs from the full-sample weight. Its value is
+specified in the survey’s technical documentation <span class="citation">(<a href="#ref-fay1989">Fay 1989</a>; <a href="#ref-judkins1990">Judkins 1990</a>)</span>.
+<code>as_survey_replicate()</code> requires <code>rho</code> when
+<code>type = &quot;Fay&quot;</code>.</p>
 </div>
 <div id="worked-example-acs-pums-2022-wyoming" class="section level3">
 <h3>3.2 Worked example: ACS PUMS 2022 — Wyoming</h3>
@@ -1171,8 +1186,25 @@ the full-sample weight:</p>
 <h3>3.4 The <code>scale</code> and <code>rscales</code> arguments</h3>
 <p>Most users can omit <code>scale</code> and <code>rscales</code>.
 surveycore computes defaults based on <code>type</code> and the number
-of replicates. Override them only when your codebook’s technical
-documentation specifies custom values <span class="citation">(<a href="#ref-wolter2007">Wolter 2007</a>, ch. 3)</span>.</p>
+of replicates. One type is an exception: <code>type = &quot;JKn&quot;</code>
+requires <code>rscales</code>, and a call with no <code>rscales</code>
+is refused.</p>
+<p>Some types ignore these arguments, as
+<code>survey::svrepdesign()</code> does. For <code>&quot;BRR&quot;</code>,
+<code>&quot;JK2&quot;</code>, <code>&quot;ACS&quot;</code> and
+<code>&quot;successive-difference&quot;</code>, a supplied <code>scale</code> is
+ignored. For <code>&quot;JK2&quot;</code>, <code>&quot;ACS&quot;</code> and
+<code>&quot;successive-difference&quot;</code>, a supplied <code>rscales</code> is
+ignored. surveycore drops the value, uses the type’s own value, and
+warns with <code>surveycore_warning_replicate_arg_ignored</code>. For
+<code>&quot;Fay&quot;</code>, the scale always comes from <code>rho</code>. A
+supplied <code>rscales</code> is kept as given for <code>&quot;JKn&quot;</code>,
+<code>&quot;JK1&quot;</code>, <code>&quot;BRR&quot;</code>, <code>&quot;Fay&quot;</code>,
+<code>&quot;bootstrap&quot;</code> and <code>&quot;other&quot;</code>, including the two
+types that ignore a supplied <code>scale</code>.</p>
+<p>For the other types, override <code>scale</code> or
+<code>rscales</code> only when your codebook’s technical documentation
+specifies custom values <span class="citation">(<a href="#ref-wolter2007">Wolter 2007</a>, ch. 3)</span>.</p>
 <hr />
 </div>
 </div>
@@ -1243,10 +1275,12 @@ Phase 2</td>
 <ul>
 <li><code>&quot;full&quot;</code>: Correct variance accounting for both phases.
 Requires Phase 1 cluster information.</li>
-<li><code>&quot;approx&quot;</code>: Faster approximation; adequate when the Phase
-1 sampling fraction is small.</li>
-<li><code>&quot;simple&quot;</code>: Ignores the Phase 1 design. Use only if Phase
-1 is a census.</li>
+<li><code>&quot;approx&quot;</code>: The lighter formula from survey 3.14 and
+earlier, a Phase 1 term plus a Phase 2 term. Exact for some special
+cases, most importantly simple random sampling at Phase 1 with
+stratified random sampling at Phase 2.</li>
+<li><code>&quot;simple&quot;</code>: The same method as <code>&quot;approx&quot;</code>, as
+in <code>survey::twophase()</code>.</li>
 </ul>
 </div>
 <div id="worked-example-national-wilms-tumor-study" class="section level3">
@@ -1763,8 +1797,259 @@ unless the sample can be independently defended as representative.</p>
 <hr />
 </div>
 </div>
+<div id="sec-dataset-metadata" class="section level2">
+<h2>8. Dataset-level metadata</h2>
+<p>The constructors carry two kinds of metadata. Variable-level metadata
+describes one column — a variable label, value labels, a question
+preface. Dataset-level metadata describes the whole dataset: what the
+survey is called, who fielded it, and when it was in the field.</p>
+<p>There are exactly six dataset-level keys. The vocabulary is closed,
+so any other name is rejected:</p>
+<table>
+<colgroup>
+<col width="25%" />
+<col width="25%" />
+<col width="25%" />
+<col width="25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Key</th>
+<th>Type</th>
+<th>Meaning</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>survey_name</code></td>
+<td><code>character(1)</code></td>
+<td>Full formal survey name. No dates.</td>
+<td><code>&quot;Antisemitic Attitudes in America 2026&quot;</code></td>
+</tr>
+<tr class="even">
+<td><code>data_name</code></td>
+<td><code>character(1)</code></td>
+<td>Display label for this dataset.</td>
+<td><code>&quot;AAA Ipsos (February-March 2026)&quot;</code></td>
+</tr>
+<tr class="odd">
+<td><code>vendor</code></td>
+<td><code>character(1)</code></td>
+<td>Fielding vendor.</td>
+<td><code>&quot;Ipsos KnowledgePanel Omnibus&quot;</code></td>
+</tr>
+<tr class="even">
+<td><code>field_start</code></td>
+<td><code>Date(1)</code></td>
+<td>First day in the field.</td>
+<td><code>as.Date(&quot;2026-02-10&quot;)</code></td>
+</tr>
+<tr class="odd">
+<td><code>field_end</code></td>
+<td><code>Date(1)</code></td>
+<td>Last day in the field.</td>
+<td><code>as.Date(&quot;2026-03-04&quot;)</code></td>
+</tr>
+<tr class="even">
+<td><code>field_period</code></td>
+<td><code>character(1)</code></td>
+<td>Prose field period, for display.</td>
+<td><code>&quot;February-March 2026&quot;</code></td>
+</tr>
+</tbody>
+</table>
+<div id="the-data-raw-workflow" class="section level3">
+<h3>8.1 The <code>data-raw/</code> workflow</h3>
+<p>On a data frame, dataset metadata lives in whole-object attributes.
+Set them in the <code>data-raw/</code> script that prepares the dataset,
+then save the frame:</p>
+<div class="sourceCode" id="cb74"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb74-1"><a href="#cb74-1" tabindex="-1"></a>aaa <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb74-2"><a href="#cb74-2" tabindex="-1"></a>  <span class="at">psu =</span> <span class="fu">rep</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">10</span>, <span class="at">each =</span> <span class="dv">20</span>),</span>
+<span id="cb74-3"><a href="#cb74-3" tabindex="-1"></a>  <span class="at">stratum =</span> <span class="fu">rep</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>, <span class="at">each =</span> <span class="dv">40</span>),</span>
+<span id="cb74-4"><a href="#cb74-4" tabindex="-1"></a>  <span class="at">wt =</span> <span class="fu">rep</span>(<span class="fu">c</span>(<span class="fl">0.8</span>, <span class="fl">1.2</span>), <span class="dv">100</span>),</span>
+<span id="cb74-5"><a href="#cb74-5" tabindex="-1"></a>  <span class="at">approve =</span> <span class="fu">rep</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">0</span>), <span class="dv">100</span>)</span>
+<span id="cb74-6"><a href="#cb74-6" tabindex="-1"></a>)</span>
+<span id="cb74-7"><a href="#cb74-7" tabindex="-1"></a></span>
+<span id="cb74-8"><a href="#cb74-8" tabindex="-1"></a>aaa <span class="ot">&lt;-</span> <span class="fu">set_dataset_metadata</span>(</span>
+<span id="cb74-9"><a href="#cb74-9" tabindex="-1"></a>  aaa,</span>
+<span id="cb74-10"><a href="#cb74-10" tabindex="-1"></a>  <span class="at">survey_name =</span> <span class="st">&quot;Antisemitic Attitudes in America 2026&quot;</span>,</span>
+<span id="cb74-11"><a href="#cb74-11" tabindex="-1"></a>  <span class="at">data_name =</span> <span class="st">&quot;AAA Ipsos (February-March 2026)&quot;</span>,</span>
+<span id="cb74-12"><a href="#cb74-12" tabindex="-1"></a>  <span class="at">vendor =</span> <span class="st">&quot;Ipsos KnowledgePanel Omnibus&quot;</span>,</span>
+<span id="cb74-13"><a href="#cb74-13" tabindex="-1"></a>  <span class="at">field_start =</span> <span class="fu">as.Date</span>(<span class="st">&quot;2026-02-10&quot;</span>),</span>
+<span id="cb74-14"><a href="#cb74-14" tabindex="-1"></a>  <span class="at">field_end =</span> <span class="fu">as.Date</span>(<span class="st">&quot;2026-03-04&quot;</span>),</span>
+<span id="cb74-15"><a href="#cb74-15" tabindex="-1"></a>  <span class="at">field_period =</span> <span class="st">&quot;February-March 2026&quot;</span></span>
+<span id="cb74-16"><a href="#cb74-16" tabindex="-1"></a>)</span>
+<span id="cb74-17"><a href="#cb74-17" tabindex="-1"></a></span>
+<span id="cb74-18"><a href="#cb74-18" tabindex="-1"></a><span class="fu">extract_dataset_metadata</span>(aaa, <span class="at">format =</span> <span class="st">&quot;data_frame&quot;</span>)</span></code></pre></div>
+<pre><code>## # A tibble: 6 × 2
+##   key          value                                
+##   &lt;chr&gt;        &lt;chr&gt;                                
+## 1 survey_name  Antisemitic Attitudes in America 2026
+## 2 data_name    AAA Ipsos (February-March 2026)      
+## 3 vendor       Ipsos KnowledgePanel Omnibus         
+## 4 field_start  2026-02-10                           
+## 5 field_end    2026-03-04                           
+## 6 field_period February-March 2026</code></pre>
+<p>In a real <code>data-raw/</code> script the last line is
+<code>usethis::use_data(aaa)</code>. The attributes travel with the
+saved object.</p>
+<p>Every constructor promotes those attributes into the design’s
+metadata, so no extra step is needed at construction:</p>
+<div class="sourceCode" id="cb76"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb76-1"><a href="#cb76-1" tabindex="-1"></a>svy_aaa <span class="ot">&lt;-</span> <span class="fu">as_survey</span>(aaa, <span class="at">ids =</span> psu, <span class="at">weights =</span> wt, <span class="at">strata =</span> stratum)</span>
+<span id="cb76-2"><a href="#cb76-2" tabindex="-1"></a></span>
+<span id="cb76-3"><a href="#cb76-3" tabindex="-1"></a><span class="fu">print</span>(svy_aaa, <span class="at">metadata_info =</span> <span class="cn">TRUE</span>, <span class="at">n =</span> <span class="dv">3</span>)</span></code></pre></div>
+<pre><code>## </code></pre>
+<pre><code>## ── Survey Design ───────────────────────────────────────────────────────────────</code></pre>
+<pre><code>## &lt;survey_taylor&gt; (Taylor series linearization)</code></pre>
+<pre><code>## Dataset: AAA Ipsos (February-March 2026)</code></pre>
+<pre><code>## Sample size: 200</code></pre>
+<pre><code>## </code></pre>
+<pre><code>## ── Metadata ──</code></pre>
+<pre><code>## </code></pre>
+<pre><code>## Survey: Antisemitic Attitudes in America 2026</code></pre>
+<pre><code>## Vendor: Ipsos KnowledgePanel Omnibus</code></pre>
+<pre><code>## Field dates: 2026-02-10 to 2026-03-04 (February-March 2026)</code></pre>
+<pre><code>## 0 variable(s) labeled</code></pre>
+<pre><code>## </code></pre>
+<pre><code>## # A tibble: 200 × 4
+##     psu stratum    wt approve
+##   &lt;int&gt;   &lt;int&gt; &lt;dbl&gt;   &lt;dbl&gt;
+## 1     1       1   0.8       1
+## 2     1       1   1.2       0
+## 3     1       1   0.8       1
+## # ℹ 197 more rows</code></pre>
+<p>You can also set the keys directly on a design. That is the better
+choice when the values were not available when the dataset was
+built:</p>
+<div class="sourceCode" id="cb91"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb91-1"><a href="#cb91-1" tabindex="-1"></a>svy_aaa <span class="ot">&lt;-</span> <span class="fu">set_vendor</span>(svy_aaa, <span class="st">&quot;Ipsos KnowledgePanel Omnibus&quot;</span>)</span>
+<span id="cb91-2"><a href="#cb91-2" tabindex="-1"></a>svy_aaa <span class="ot">&lt;-</span> <span class="fu">set_field_dates</span>(</span>
+<span id="cb91-3"><a href="#cb91-3" tabindex="-1"></a>  svy_aaa,</span>
+<span id="cb91-4"><a href="#cb91-4" tabindex="-1"></a>  <span class="at">field_start =</span> <span class="fu">as.Date</span>(<span class="st">&quot;2026-02-10&quot;</span>),</span>
+<span id="cb91-5"><a href="#cb91-5" tabindex="-1"></a>  <span class="at">field_end =</span> <span class="fu">as.Date</span>(<span class="st">&quot;2026-03-04&quot;</span>)</span>
+<span id="cb91-6"><a href="#cb91-6" tabindex="-1"></a>)</span>
+<span id="cb91-7"><a href="#cb91-7" tabindex="-1"></a></span>
+<span id="cb91-8"><a href="#cb91-8" tabindex="-1"></a><span class="fu">extract_field_dates</span>(svy_aaa)</span></code></pre></div>
+<pre><code>## $field_start
+## [1] &quot;2026-02-10&quot;
+## 
+## $field_end
+## [1] &quot;2026-03-04&quot;</code></pre>
+</div>
+<div id="survey_name-and-data_name-are-independent" class="section level3">
+<h3>8.2 <code>survey_name</code> and <code>data_name</code> are
+independent</h3>
+<p>The two name keys answer two different questions, and nothing in
+surveycore derives one from the other:</p>
+<div class="sourceCode" id="cb93"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb93-1"><a href="#cb93-1" tabindex="-1"></a><span class="fu">extract_survey_name</span>(svy_aaa)</span></code></pre></div>
+<pre><code>## [1] &quot;Antisemitic Attitudes in America 2026&quot;</code></pre>
+<div class="sourceCode" id="cb95"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb95-1"><a href="#cb95-1" tabindex="-1"></a><span class="fu">extract_data_name</span>(svy_aaa)</span></code></pre></div>
+<pre><code>## [1] &quot;AAA Ipsos (February-March 2026)&quot;</code></pre>
+<ul>
+<li><code>survey_name</code> is the full formal name of the
+<strong>survey</strong> — the study, the instrument, the thing you cite.
+It carries no dates.</li>
+<li><code>data_name</code> is a short display label for <strong>this
+dataset</strong> — usually a short name plus the field period. It is
+what the print header shows.</li>
+</ul>
+<p>No function reads one key to compute, fill, or check the other. Set
+one and the other stays unset. Change one and the other keeps its old
+value, so the two can drift apart. The print output shows both, which is
+how you see the drift.</p>
+</div>
+<div id="attribute-persistence-set-the-metadata-last" class="section level3">
+<h3>8.3 Attribute persistence: set the metadata last</h3>
+<p>Whole-object attributes on a data frame are fragile. Several everyday
+operations return a new frame without them:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Operation</th>
+<th>Attributes</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>df[, cols]</code> — the <strong>column</strong> form of
+<code>[</code></td>
+<td>dropped</td>
+</tr>
+<tr class="even">
+<td><code>df[rows, ]</code> — the <strong>row</strong> form of
+<code>[</code></td>
+<td>kept</td>
+</tr>
+<tr class="odd">
+<td><code>merge()</code></td>
+<td>dropped</td>
+</tr>
+<tr class="even">
+<td><code>subset()</code>, either form</td>
+<td>dropped</td>
+</tr>
+<tr class="odd">
+<td><code>tibble::as_tibble()</code></td>
+<td>version dependent — do not rely on it</td>
+</tr>
+</tbody>
+</table>
+<p>The column form of <code>[</code> drops the attributes; the row form
+keeps them. So a row filter is safe and a column selection is not:</p>
+<div class="sourceCode" id="cb97"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb97-1"><a href="#cb97-1" tabindex="-1"></a><span class="fu">extract_vendor</span>(aaa[<span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>, ])</span></code></pre></div>
+<pre><code>## [1] &quot;Ipsos KnowledgePanel Omnibus&quot;</code></pre>
+<div class="sourceCode" id="cb99"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb99-1"><a href="#cb99-1" tabindex="-1"></a><span class="fu">extract_vendor</span>(aaa[, <span class="fu">c</span>(<span class="st">&quot;psu&quot;</span>, <span class="st">&quot;wt&quot;</span>)])</span></code></pre></div>
+<pre><code>## [1] NA</code></pre>
+<p><code>tibble::as_tibble()</code> has dropped these attributes in some
+tibble versions and kept them in others, so neither behavior is safe to
+rely on.</p>
+<p>The practical advice follows from the table. Either:</p>
+<ul>
+<li>set dataset metadata <strong>last</strong> in the
+<code>data-raw/</code> script, directly before
+<code>usethis::use_data()</code>, after every reshape, join, and column
+selection is done; or</li>
+<li>set it on the survey design instead. There it lives in the design’s
+metadata, where no data-frame operation can drop it.</li>
+</ul>
+<p>A constructor <strong>copies</strong> these attributes into the
+design; it never strips them. The data frame inside a design therefore
+still carries the values it was built with:</p>
+<div class="sourceCode" id="cb101"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb101-1"><a href="#cb101-1" tabindex="-1"></a>svy_cint <span class="ot">&lt;-</span> <span class="fu">set_vendor</span>(svy_aaa, <span class="st">&quot;Cint&quot;</span>)</span>
+<span id="cb101-2"><a href="#cb101-2" tabindex="-1"></a></span>
+<span id="cb101-3"><a href="#cb101-3" tabindex="-1"></a><span class="co"># The design reports the new value.</span></span>
+<span id="cb101-4"><a href="#cb101-4" tabindex="-1"></a><span class="fu">extract_vendor</span>(svy_cint)</span></code></pre></div>
+<pre><code>## [1] &quot;Cint&quot;</code></pre>
+<div class="sourceCode" id="cb103"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb103-1"><a href="#cb103-1" tabindex="-1"></a><span class="co"># The data frame inside it still carries the original.</span></span>
+<span id="cb103-2"><a href="#cb103-2" tabindex="-1"></a><span class="fu">extract_vendor</span>(<span class="fu">survey_data</span>(svy_cint))</span></code></pre></div>
+<pre><code>## [1] &quot;Ipsos KnowledgePanel Omnibus&quot;</code></pre>
+<p>Rebuilding a design from the frame that <code>survey_data()</code>
+returns therefore re-promotes the original attributes, and an edited or
+deleted key comes back. Avoid that round trip and keep working with the
+design object.</p>
+</div>
+<div id="extract_metadata-reports-variables-only" class="section level3">
+<h3>8.4 <code>extract_metadata()</code> reports variables only</h3>
+<p><code>extract_metadata()</code> is deliberately separate from the
+dataset-level API. It reports per-variable fields only, and a
+dataset-level key is not a variable, so the six keys never appear in its
+output. They have their own accessors —
+<code>extract_dataset_metadata()</code> and the five convenience
+extractors:</p>
+<div class="sourceCode" id="cb105"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb105-1"><a href="#cb105-1" tabindex="-1"></a>svy_aaa <span class="ot">&lt;-</span> <span class="fu">set_var_label</span>(svy_aaa, <span class="at">approve =</span> <span class="st">&quot;Approves of current policy&quot;</span>)</span>
+<span id="cb105-2"><a href="#cb105-2" tabindex="-1"></a></span>
+<span id="cb105-3"><a href="#cb105-3" tabindex="-1"></a><span class="co"># Variable names only — no dataset-level keys.</span></span>
+<span id="cb105-4"><a href="#cb105-4" tabindex="-1"></a><span class="fu">names</span>(<span class="fu">extract_metadata</span>(svy_aaa))</span></code></pre></div>
+<pre><code>## [1] &quot;approve&quot;</code></pre>
+<div class="sourceCode" id="cb107"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb107-1"><a href="#cb107-1" tabindex="-1"></a><span class="co"># The dataset-level keys live here.</span></span>
+<span id="cb107-2"><a href="#cb107-2" tabindex="-1"></a><span class="fu">names</span>(<span class="fu">extract_dataset_metadata</span>(svy_aaa))</span></code></pre></div>
+<pre><code>## [1] &quot;survey_name&quot;  &quot;data_name&quot;    &quot;vendor&quot;       &quot;field_start&quot;  &quot;field_end&quot;   
+## [6] &quot;field_period&quot;</code></pre>
+<hr />
+</div>
+</div>
 <div id="sec-reference" class="section level2">
-<h2>8. Reference: Common Codebook Variables</h2>
+<h2>9. Reference: Common Codebook Variables</h2>
 <p>A lookup table for common codebook terms and how they map to
 constructor arguments:</p>
 <table>
@@ -1813,7 +2098,7 @@ constructor arguments:</p>
 </tr>
 <tr class="odd">
 <td>“Fay coefficient”, “Fay factor”, “epsilon”</td>
-<td><code>fay_rho =</code></td>
+<td><code>rho =</code></td>
 <td>With <code>type = &quot;Fay&quot;</code></td>
 </tr>
 <tr class="even">
